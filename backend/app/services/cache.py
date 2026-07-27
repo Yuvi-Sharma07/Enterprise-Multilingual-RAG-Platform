@@ -1,0 +1,143 @@
+import logging
+import hashlib
+from datetime import datetime, timedelta
+from typing import Optional, Tuple
+from sqlalchemy.orm import Session
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.services.embedding import embedding_service
+from app.vector_store.chroma import vector_store
+from app.repositories.analytics import semantic_cache_repository
+from app.models.models import SemanticCache
+
+logger = logging.getLogger("app.services.cache")
+
+class SemanticCacheService:
+    """Provides vector-similarity-based semantic caching for LLM responses."""
+    
+    def __init__(self):
+        self._cache_collection = None
+
+    @property
+    def cache_collection(self):
+        """Lazy loader for cache vector collection."""
+        if self._cache_collection is None:
+            try:
+                # We reuse the main Chroma client but load/create a dedicated cache collection
+                self._cache_collection = vector_store.client.get_or_create_collection(
+                    name="semantic_cache_collection",
+                    metadata={"hnsw:space": "cosine"}
+                )
+            except Exception as e:
+                logger.error(f"Failed to create/get semantic cache collection in Chroma: {str(e)}")
+        return self._cache_collection
+
+    def _get_query_hash(self, text: str) -> str:
+        return hashlib.sha256(text.strip().lower().encode("utf-8")).hexdigest()
+
+    def get(self, db: Session, query: str) -> Optional[str]:
+        """Looks up similar query responses in the semantic cache.
+        
+        Returns cached text if a highly similar query (> threshold) is found and has not expired.
+        """
+        if self.cache_collection is None:
+            return None
+
+        try:
+            # 1. Generate query embedding
+            query_vector = embedding_service.embed_query(query)
+            
+            # 2. Query Chroma for similar cached query
+            results = self.cache_collection.query(
+                query_embeddings=[query_vector],
+                n_results=1
+            )
+            
+            if not results or not results["ids"] or len(results["ids"][0]) == 0:
+                return None
+                
+            distance = results["distances"][0][0]
+            similarity = 1.0 - distance
+            
+            # If similarity is below our confidence threshold, it's a cache miss
+            if similarity < settings.SEMANTIC_CACHE_THRESHOLD:
+                logger.info(f"Semantic Cache Miss. Closest query similarity was {similarity:.2f}")
+                return None
+
+            cache_id = results["ids"][0][0]
+            metadata = results["metadatas"][0][0]
+            cached_query = results["documents"][0][0]
+            
+            # 3. Double-check expiration from SQL database
+            sql_cache = semantic_cache_repository.get(db, id=cache_id)
+            if not sql_cache:
+                return None
+                
+            if sql_cache.expires_at < datetime.utcnow():
+                # Cache expired, remove it asynchronously
+                logger.info("Semantic cache hit but expired. Evicting...")
+                self.evict(db, cache_id)
+                return None
+                
+            logger.info(f"Semantic Cache HIT! Match: '{cached_query}' (Similarity: {similarity:.2f})")
+            return sql_cache.response_text
+            
+        except Exception as e:
+            logger.error(f"Error querying semantic cache: {str(e)}")
+            return None
+
+    def set(self, db: Session, query: str, response: str) -> None:
+        """Saves a new query and response pair into the cache."""
+        if self.cache_collection is None:
+            return
+
+        try:
+            q_hash = self._get_query_hash(query)
+            cache_id = f"cache_{q_hash}"
+            
+            # Expiration
+            expires_at = datetime.utcnow() + timedelta(seconds=settings.SEMANTIC_CACHE_TTL)
+            
+            # 1. Add to SQL database for lifecycle auditing
+            # Delete if duplicate hash exists
+            existing = db.query(SemanticCache).filter(SemanticCache.query_hash == q_hash).first()
+            if existing:
+                db.delete(existing)
+                db.commit()
+
+            cache_data = {
+                "id": cache_id,
+                "query_text": query,
+                "query_hash": q_hash,
+                "response_text": response,
+                "expires_at": expires_at
+            }
+            semantic_cache_repository.create(db, obj_in_data=cache_data)
+            
+            # 2. Add to Chroma cache collection
+            query_vector = embedding_service.embed_query(query)
+            self.cache_collection.add(
+                ids=[cache_id],
+                embeddings=[query_vector],
+                metadatas=[{"expires_at": expires_at.isoformat()}],
+                documents=[query]
+            )
+            logger.info(f"Successfully cached query semantically: '{query[:40]}...'")
+            
+        except Exception as e:
+            logger.error(f"Error setting semantic cache: {str(e)}")
+
+    def evict(self, db: Session, cache_id: str) -> None:
+        """Evicts a cache entry from both Chroma and PostgreSQL."""
+        try:
+            # Delete from SQL
+            semantic_cache_repository.remove(db, id=cache_id)
+            # Delete from Chroma
+            if self.cache_collection:
+                self.cache_collection.delete(ids=[cache_id])
+            logger.info(f"Evicted cache entry: {cache_id}")
+        except Exception as e:
+            logger.error(f"Failed to evict cache {cache_id}: {str(e)}")
+
+# Singleton helper
+semantic_cache_service = SemanticCacheService()

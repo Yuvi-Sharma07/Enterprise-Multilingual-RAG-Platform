@@ -1,0 +1,62 @@
+import os
+from typing import List, Optional
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    # App General Settings
+    PROJECT_NAME: str = "Multilingual RAG Platform"
+    API_V1_STR: str = "/api/v1"
+    LOG_LEVEL: str = "INFO"
+
+    # Database Settings
+    DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/rag_db"
+
+    # Cache / Message Broker Settings
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Vector Store Settings
+    CHROMA_HOST: str = "localhost"
+    CHROMA_PORT: int = 8000
+    CHROMA_COLLECTION_NAME: str = "rag_documents"
+
+    # Security Settings
+    JWT_SECRET: str = "supersecretjwtkeyforragplatform2026"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+
+    # LLM Provider Keys
+    OPENAI_API_KEY: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    IBM_GRANITE_API_KEY: Optional[str] = None
+    IBM_GRANITE_URL: str = "https://us-south.ml.cloud.ibm.com"
+    IBM_GRANITE_PROJECT_ID: Optional[str] = None
+
+    # LLM Defaults
+    DEFAULT_LLM_PROVIDER: str = "gemini"  # "openai", "gemini", or "granite"
+    DEFAULT_LLM_MODEL: str = "gemini-1.5-flash"  # e.g., "gpt-4o-mini", "gemini-1.5-flash", "ibm/granite-13b-chat"
+
+    # OCR Settings
+    TESSERACT_CMD: str = "tesseract"
+
+    # Text Chunking Settings
+    DEFAULT_CHUNK_SIZE: int = 500
+    DEFAULT_CHUNK_OVERLAP: int = 50
+    MAX_CHUNK_SIZE: int = 2000
+
+    # Model Settings (for local sentence transformers)
+    EMBEDDING_MODEL_NAME: str = "BAAI/bge-m3"
+    RERANK_MODEL_NAME: str = "BAAI/bge-reranker-large"
+
+    # Security / File Limits
+    ALLOWED_EXTENSIONS: List[str] = ["pdf", "docx", "txt"]
+    MAX_FILE_SIZE_MB: int = 15  # 15 MB
+
+    # Semantic Cache Settings
+    SEMANTIC_CACHE_THRESHOLD: float = 0.85
+    SEMANTIC_CACHE_TTL: int = 3600 * 24  # 1 day
+
+    class Config:
+        case_sensitive = True
+        env_file = ".env"
+
+settings = Settings()
