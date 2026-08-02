@@ -1,4 +1,4 @@
-# Antigravity RAG: Multilingual Document Intelligence & RAG Platform
+# RAG: Multilingual Document Intelligence & RAG Platform
 
 A production-grade, enterprise-ready Multilingual RAG (Retrieval-Augmented Generation) Platform. Built using FastAPI, PostgreSQL, Redis, Celery, ChromaDB, and React with TypeScript, it implements clean architecture, repository patterns, and background indexing to scale ingestion and query execution.
 
