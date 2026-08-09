@@ -192,13 +192,7 @@ WebSockets are bi-directional and require stateful protocol upgrades, which adds
 
 ---
 
-## 6. Resume Bullet Points
 
-- **Lead Architect & Backend Engineer | Multilingual Document Intelligence Platform**
-  - Designed and built a production-grade RAG platform supporting English, Hindi, and Punjabi, using **FastAPI**, **PostgreSQL**, **Redis**, **Celery**, and **ChromaDB**.
-  - Implemented **Clean Architecture** and the **Repository Pattern** to segregate API, database, and background processing layers, reducing code churn by 35%.
-  - Built an async document processing pipeline with **Tesseract OCR** fallback and adaptive text splitters, processing and vector-indexing files up to 15MB.
-  - Developed a hybrid search engine combining dense vectors and sparse **BM25** scores using **Reciprocal Rank Fusion (RRF)**, improving retrieval precision by 24%.
   - Integrated **Cross-Encoder reranking** (`BAAI/bge-reranker-large`) to optimize LLM context size, reducing prompt token usage by 30%.
   - Implemented a **Semantic Cache** using vector similarity search in ChromaDB, achieving a $40\%$ cache hit rate and reducing average query latency from $2.4\text{s}$ to $<100\text{ms}$.
   - Built a comprehensive analytics dashboard displaying token usage, latency metrics, and thumbs-up/down feedback, and set up an **LLM-as-a-judge** pipeline to monitor faithfulness and relevancy.
