@@ -1,0 +1,648 @@
+{
+ "_note": "Expected facts come from the files in benchmark/corpus. expect_in_context: a retrieved chunk must contain one of these (case-insensitive). expect_in_answer: the answer must contain one of these. paraphrase.same_answer=false marks a similar-looking question with a different answer, used to count wrong cache hits.",
+ "questions": [
+  {
+   "id": "en-01",
+   "lang": "en",
+   "question": "How many days of paid annual leave do employees get each year?",
+   "expect_in_context": [
+    "18 days of paid annual leave"
+   ],
+   "expect_in_answer": [
+    "18"
+   ],
+   "paraphrase": {
+    "question": "What is the yearly paid vacation entitlement?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-02",
+   "lang": "en",
+   "question": "How much unused leave can be carried forward to the next year?",
+   "expect_in_context": [
+    "10 days of unused annual leave"
+   ],
+   "expect_in_answer": [
+    "10"
+   ],
+   "paraphrase": {
+    "question": "What's the limit on rolling over leftover vacation days?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-03",
+   "lang": "en",
+   "question": "By when must carried-forward leave be used?",
+   "expect_in_context": [
+    "30 June"
+   ],
+   "expect_in_answer": [
+    "30 June",
+    "June 30"
+   ]
+  },
+  {
+   "id": "en-04",
+   "lang": "en",
+   "question": "Can I encash my unused leave while I am still employed?",
+   "expect_in_context": [
+    "cannot be exchanged for money"
+   ],
+   "expect_in_answer": [
+    "resign",
+    "retire"
+   ]
+  },
+  {
+   "id": "en-05",
+   "lang": "en",
+   "question": "How many sick days do employees get?",
+   "expect_in_context": [
+    "10 days of paid sick leave"
+   ],
+   "expect_in_answer": [
+    "10"
+   ],
+   "paraphrase": {
+    "question": "How many bereavement days do employees get?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-06",
+   "lang": "en",
+   "question": "When is a medical certificate needed for sick leave?",
+   "expect_in_context": [
+    "more than two consecutive days"
+   ],
+   "expect_in_answer": [
+    "two",
+    "2"
+   ]
+  },
+  {
+   "id": "en-07",
+   "lang": "en",
+   "question": "How many public holidays does the company observe?",
+   "expect_in_context": [
+    "12 public holidays"
+   ],
+   "expect_in_answer": [
+    "12"
+   ]
+  },
+  {
+   "id": "en-08",
+   "lang": "en",
+   "question": "How long is maternity leave?",
+   "expect_in_context": [
+    "26 weeks"
+   ],
+   "expect_in_answer": [
+    "26"
+   ],
+   "paraphrase": {
+    "question": "How many weeks of paid leave does a birthing parent get?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-09",
+   "lang": "en",
+   "question": "How much paternity leave do non-birthing parents get?",
+   "expect_in_context": [
+    "4 weeks of paid paternity leave"
+   ],
+   "expect_in_answer": [
+    "4",
+    "four"
+   ],
+   "paraphrase": {
+    "question": "How much maternity leave do birthing parents get?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-10",
+   "lang": "en",
+   "question": "How many office days are required under the hybrid work policy?",
+   "expect_in_context": [
+    "at least 3 days a week"
+   ],
+   "expect_in_answer": [
+    "3",
+    "three"
+   ],
+   "paraphrase": {
+    "question": "How many days a week do I have to come into the office?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-11",
+   "lang": "en",
+   "question": "Who must approve a fully remote work arrangement?",
+   "expect_in_context": [
+    "department head and Human Resources"
+   ],
+   "expect_in_answer": [
+    "department head"
+   ]
+  },
+  {
+   "id": "en-12",
+   "lang": "en",
+   "question": "What is the home office allowance for remote employees?",
+   "expect_in_context": [
+    "INR 15,000"
+   ],
+   "expect_in_answer": [
+    "15,000",
+    "15000"
+   ]
+  },
+  {
+   "id": "en-13",
+   "lang": "en",
+   "question": "How long is the probation period for new employees?",
+   "expect_in_context": [
+    "probation period of six months"
+   ],
+   "expect_in_answer": [
+    "six",
+    "6"
+   ]
+  },
+  {
+   "id": "en-14",
+   "lang": "en",
+   "question": "What is the notice period for managers?",
+   "expect_in_context": [
+    "90 days for managers"
+   ],
+   "expect_in_answer": [
+    "90"
+   ],
+   "paraphrase": {
+    "question": "What is the notice period for individual contributors?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-15",
+   "lang": "en",
+   "question": "What is the annual learning and development budget per employee?",
+   "expect_in_context": [
+    "INR 40,000"
+   ],
+   "expect_in_answer": [
+    "40,000",
+    "40000"
+   ]
+  },
+  {
+   "id": "en-16",
+   "lang": "en",
+   "question": "When do salary revisions take effect?",
+   "expect_in_context": [
+    "1 April each year"
+   ],
+   "expect_in_answer": [
+    "1 April",
+    "April 1"
+   ]
+  },
+  {
+   "id": "en-17",
+   "lang": "en",
+   "question": "How much is the employee referral bonus?",
+   "expect_in_context": [
+    "INR 50,000"
+   ],
+   "expect_in_answer": [
+    "50,000",
+    "50000"
+   ]
+  },
+  {
+   "id": "en-18",
+   "lang": "en",
+   "question": "What is the daily allowance for domestic travel in Tier 1 cities?",
+   "expect_in_context": [
+    "INR 3,500 in Tier 1"
+   ],
+   "expect_in_answer": [
+    "3,500",
+    "3500"
+   ],
+   "paraphrase": {
+    "question": "How much per diem do I get in a tier 1 city?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-19",
+   "lang": "en",
+   "question": "What is the per diem for international travel?",
+   "expect_in_context": [
+    "USD 75 per day"
+   ],
+   "expect_in_answer": [
+    "75"
+   ]
+  },
+  {
+   "id": "en-20",
+   "lang": "en",
+   "question": "What is the hotel limit per night in Tier 1 cities?",
+   "expect_in_context": [
+    "INR 8,000 per night"
+   ],
+   "expect_in_answer": [
+    "8,000",
+    "8000"
+   ],
+   "paraphrase": {
+    "question": "What is the hotel limit per night outside Tier 1 cities?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-21",
+   "lang": "en",
+   "question": "When can I book business class flights?",
+   "expect_in_context": [
+    "longer than 6 hours"
+   ],
+   "expect_in_answer": [
+    "6 hours",
+    "six hours"
+   ],
+   "paraphrase": {
+    "question": "Am I allowed to fly business class?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-22",
+   "lang": "en",
+   "question": "What is the reimbursement rate for using a personal car?",
+   "expect_in_context": [
+    "INR 12 per kilometre"
+   ],
+   "expect_in_answer": [
+    "12"
+   ]
+  },
+  {
+   "id": "en-23",
+   "lang": "en",
+   "question": "How much travel advance can I request?",
+   "expect_in_context": [
+    "up to 70%"
+   ],
+   "expect_in_answer": [
+    "70"
+   ]
+  },
+  {
+   "id": "en-24",
+   "lang": "en",
+   "question": "What is the deadline for submitting expense claims?",
+   "expect_in_context": [
+    "within 30 days of the expense date"
+   ],
+   "expect_in_answer": [
+    "30"
+   ],
+   "paraphrase": {
+    "question": "How long do I have to file an expense report?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-25",
+   "lang": "en",
+   "question": "Are expense claims older than 90 days reimbursed?",
+   "expect_in_context": [
+    "older than 90 days are not reimbursed"
+   ],
+   "expect_in_answer": [
+    "not"
+   ]
+  },
+  {
+   "id": "en-26",
+   "lang": "en",
+   "question": "Above what amount are original receipts required?",
+   "expect_in_context": [
+    "above INR 500"
+   ],
+   "expect_in_answer": [
+    "500"
+   ]
+  },
+  {
+   "id": "en-27",
+   "lang": "en",
+   "question": "What is the client entertainment limit per guest?",
+   "expect_in_context": [
+    "INR 2,000 per guest"
+   ],
+   "expect_in_answer": [
+    "2,000",
+    "2000"
+   ]
+  },
+  {
+   "id": "en-28",
+   "lang": "en",
+   "question": "How many days before departure must business trips be booked?",
+   "expect_in_context": [
+    "at least 7 days before departure"
+   ],
+   "expect_in_answer": [
+    "7",
+    "seven"
+   ]
+  },
+  {
+   "id": "en-29",
+   "lang": "en",
+   "question": "What are the payment terms for vendor invoices?",
+   "expect_in_context": [
+    "within 45 days"
+   ],
+   "expect_in_answer": [
+    "45"
+   ],
+   "paraphrase": {
+    "question": "How many days does the client have to pay a vendor invoice?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-30",
+   "lang": "en",
+   "question": "What interest is charged on late payments to the vendor?",
+   "expect_in_context": [
+    "1.5% per month"
+   ],
+   "expect_in_answer": [
+    "1.5"
+   ]
+  },
+  {
+   "id": "en-31",
+   "lang": "en",
+   "question": "How can the vendor agreement be terminated for convenience?",
+   "expect_in_context": [
+    "90 days of written notice"
+   ],
+   "expect_in_answer": [
+    "90"
+   ],
+   "paraphrase": {
+    "question": "How long is the cure period for a material breach of the vendor agreement?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-32",
+   "lang": "en",
+   "question": "What is the cap on the vendor's yearly price increase?",
+   "expect_in_context": [
+    "no more than 5%"
+   ],
+   "expect_in_answer": [
+    "5%",
+    "5 %",
+    "five percent"
+   ]
+  },
+  {
+   "id": "en-33",
+   "lang": "en",
+   "question": "What availability does the vendor guarantee for hosted services?",
+   "expect_in_context": [
+    "99.9% monthly availability"
+   ],
+   "expect_in_answer": [
+    "99.9"
+   ]
+  },
+  {
+   "id": "en-34",
+   "lang": "en",
+   "question": "How long do confidentiality obligations last after the agreement ends?",
+   "expect_in_context": [
+    "survive for 5 years"
+   ],
+   "expect_in_answer": [
+    "5",
+    "five"
+   ]
+  },
+  {
+   "id": "en-35",
+   "lang": "en",
+   "question": "How quickly must the vendor report a personal data breach?",
+   "expect_in_context": [
+    "within 48 hours"
+   ],
+   "expect_in_answer": [
+    "48"
+   ]
+  },
+  {
+   "id": "en-36",
+   "lang": "en",
+   "question": "Where are disputes under the vendor agreement arbitrated?",
+   "expect_in_context": [
+    "arbitration in Bengaluru"
+   ],
+   "expect_in_answer": [
+    "Bengaluru",
+    "Bangalore"
+   ]
+  },
+  {
+   "id": "en-37",
+   "lang": "en",
+   "question": "What is the minimum password length?",
+   "expect_in_context": [
+    "at least 14 characters"
+   ],
+   "expect_in_answer": [
+    "14"
+   ],
+   "paraphrase": {
+    "question": "How long does my password need to be?",
+    "same_answer": true
+   }
+  },
+  {
+   "id": "en-38",
+   "lang": "en",
+   "question": "Can I use SMS codes for multi-factor authentication?",
+   "expect_in_context": [
+    "SMS codes are not allowed"
+   ],
+   "expect_in_answer": [
+    "not"
+   ]
+  },
+  {
+   "id": "en-39",
+   "lang": "en",
+   "question": "How soon must a lost laptop be reported?",
+   "expect_in_context": [
+    "reported to the IT helpdesk within 1 hour"
+   ],
+   "expect_in_answer": [
+    "1 hour",
+    "one hour",
+    "an hour"
+   ],
+   "paraphrase": {
+    "question": "How soon must security updates be installed on laptops?",
+    "same_answer": false
+   }
+  },
+  {
+   "id": "en-40",
+   "lang": "en",
+   "question": "Are USB storage devices allowed on company laptops?",
+   "expect_in_context": [
+    "USB storage devices are blocked"
+   ],
+   "expect_in_answer": [
+    "block"
+   ]
+  },
+  {
+   "id": "hi-01",
+   "lang": "hi",
+   "question": "नए कर्मचारियों को साल में कितनी सवेतन छुट्टियाँ मिलती हैं?",
+   "english": "How many days of paid annual leave do employees get each year?",
+   "expect_in_context": [
+    "18 days of paid annual leave"
+   ],
+   "expect_in_answer": [
+    "18"
+   ]
+  },
+  {
+   "id": "hi-02",
+   "lang": "hi",
+   "question": "क्या बची हुई छुट्टी अगले साल में ले जा सकते हैं?",
+   "english": "Can unused leave be carried forward to the next year?",
+   "expect_in_context": [
+    "10 days of unused annual leave"
+   ],
+   "expect_in_answer": [
+    "10"
+   ]
+  },
+  {
+   "id": "hi-03",
+   "lang": "hi",
+   "question": "घर से काम करने की नीति क्या है?",
+   "english": "What is the work from home policy?",
+   "expect_in_context": [
+    "at least 3 days a week"
+   ],
+   "expect_in_answer": [
+    "3"
+   ]
+  },
+  {
+   "id": "hi-04",
+   "lang": "hi",
+   "question": "टियर 1 शहरों में यात्रा का दैनिक भत्ता कितना है?",
+   "english": "What is the daily travel allowance in Tier 1 cities?",
+   "expect_in_context": [
+    "INR 3,500 in Tier 1"
+   ],
+   "expect_in_answer": [
+    "3,500",
+    "3500"
+   ]
+  },
+  {
+   "id": "hi-05",
+   "lang": "hi",
+   "question": "पासवर्ड कम से कम कितने अक्षरों का होना चाहिए?",
+   "english": "What is the minimum number of characters for a password?",
+   "expect_in_context": [
+    "at least 14 characters"
+   ],
+   "expect_in_answer": [
+    "14"
+   ]
+  },
+  {
+   "id": "pa-01",
+   "lang": "pa",
+   "question": "ਮਾਤਾ ਛੁੱਟੀ ਕਿੰਨੇ ਹਫ਼ਤਿਆਂ ਦੀ ਹੁੰਦੀ ਹੈ?",
+   "english": "How many weeks is maternity leave?",
+   "expect_in_context": [
+    "26 weeks"
+   ],
+   "expect_in_answer": [
+    "26"
+   ]
+  },
+  {
+   "id": "pa-02",
+   "lang": "pa",
+   "question": "ਘਰੋਂ ਕੰਮ ਕਰਨ ਦੀ ਨੀਤੀ ਕੀ ਹੈ?",
+   "english": "What is the work from home policy?",
+   "expect_in_context": [
+    "at least 3 days a week"
+   ],
+   "expect_in_answer": [
+    "3"
+   ]
+  },
+  {
+   "id": "pa-03",
+   "lang": "pa",
+   "question": "ਖਰਚੇ ਦੇ ਦਾਅਵੇ ਕਿੰਨੇ ਦਿਨਾਂ ਵਿੱਚ ਜਮ੍ਹਾਂ ਕਰਨੇ ਪੈਂਦੇ ਹਨ?",
+   "english": "Within how many days must expense claims be submitted?",
+   "expect_in_context": [
+    "within 30 days of the expense date"
+   ],
+   "expect_in_answer": [
+    "30"
+   ]
+  },
+  {
+   "id": "pa-04",
+   "lang": "pa",
+   "question": "ਵਿਕਰੇਤਾ ਦੇ ਬਿੱਲਾਂ ਦਾ ਭੁਗਤਾਨ ਕਿੰਨੇ ਦਿਨਾਂ ਵਿੱਚ ਕਰਨਾ ਹੁੰਦਾ ਹੈ?",
+   "english": "Within how many days must vendor invoices be paid?",
+   "expect_in_context": [
+    "within 45 days"
+   ],
+   "expect_in_answer": [
+    "45"
+   ]
+  },
+  {
+   "id": "pa-05",
+   "lang": "pa",
+   "question": "ਗੁੰਮ ਹੋਏ ਲੈਪਟਾਪ ਦੀ ਰਿਪੋਰਟ ਕਿੰਨੀ ਜਲਦੀ ਕਰਨੀ ਚਾਹੀਦੀ ਹੈ?",
+   "english": "How soon must a lost laptop be reported?",
+   "expect_in_context": [
+    "reported to the IT helpdesk within 1 hour"
+   ],
+   "expect_in_answer": [
+    "1",
+    "ਇੱਕ"
+   ]
+  }
+ ]
+}

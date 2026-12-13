@@ -1,0 +1,31 @@
+Acme Corp Employee Handbook, 2026 Edition
+
+Section 1. Working Hours. Standard working hours are 9:30 AM to 6:00 PM, Monday to Friday, with a one-hour lunch break. Core collaboration hours, when every employee is expected to be reachable, are 11:00 AM to 4:00 PM. Employees who need a different schedule may request flexible hours from their manager, provided core hours are respected.
+
+Section 2. Probation. New employees serve a probation period of six months. During probation, either party may end employment with seven days of written notice. The probation review is held by the reporting manager in the fifth month, and confirmation is communicated in writing.
+
+Section 3. Paid Annual Leave. Every full-time employee receives 18 days of paid annual leave per calendar year. Leave accrues monthly at a rate of 1.5 days per month. Employees who joined part-way through the year receive a pro-rated entitlement. Leave requests longer than three consecutive working days must be approved by the reporting manager at least two weeks in advance.
+
+Section 4. Carry-Over of Leave. A maximum of 10 days of unused annual leave may be carried forward to the next calendar year. Any balance above this limit lapses on 31 December. Carried-forward leave must be used by 30 June of the following year, after which it also lapses.
+
+Section 5. Leave Encashment. Unused annual leave cannot be exchanged for money while employed. Encashment is permitted only on resignation or retirement and is capped at 15 days, calculated on basic salary.
+
+Section 6. Sick Leave. Employees receive 10 days of paid sick leave per year, separate from annual leave. Sick leave does not carry forward. A medical certificate is required for any sick leave of more than two consecutive days.
+
+Section 7. Public Holidays. The company observes 12 public holidays each year. The holiday calendar is published by Human Resources every December for the following year. Employees required to work on a public holiday receive a compensatory day off, to be used within 60 days.
+
+Section 8. Parental Leave. Birthing parents are entitled to 26 weeks of fully paid maternity leave. Non-birthing parents receive 4 weeks of paid paternity leave, which can be taken any time within six months of the birth or adoption. Adoptive parents of a child under one year receive 12 weeks of paid adoption leave.
+
+Section 9. Bereavement Leave. Employees may take up to 5 days of paid bereavement leave on the death of an immediate family member.
+
+Section 10. Remote Work. Acme follows a hybrid model. Employees work from the office at least 3 days a week, and Tuesday to Thursday are the core office days. Fully remote arrangements require written approval from the department head and Human Resources and are reviewed every six months. Employees working remotely receive a one-time home office allowance of INR 15,000.
+
+Section 11. Notice Period. After confirmation, the notice period for resignation is 60 days for individual contributors and 90 days for managers and above. The notice period may be shortened at the company's discretion, and unused leave may be adjusted against it.
+
+Section 12. Learning and Development. Every employee has an annual learning budget of INR 40,000 for courses, certifications and conferences. Requests above this amount need approval from the department head. Employees who leave within one year of a sponsored certification must repay its cost.
+
+Section 13. Performance Reviews. Performance reviews are held twice a year, in April and October. Salary revisions take effect from 1 April each year and are based on the April review.
+
+Section 14. Employee Referral Bonus. Employees who refer a candidate who is hired receive a referral bonus of INR 50,000, paid after the new hire completes three months of service.
+
+Section 15. Code of Conduct. Harassment of any kind is not tolerated. Concerns can be reported to the Internal Committee at ic@acme-corp.example or through the anonymous ethics hotline. Retaliation against anyone who raises a concern in good faith is a disciplinary offence.

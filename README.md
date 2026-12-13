@@ -37,7 +37,7 @@ git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.
 cd Enterprise-Multilingual-RAG-Platform
 ```
 
-Then follow [Installation & Getting Started](#4-installation--getting-started). To run only the demo frontend locally:
+Then follow [Installation & Getting Started](#4-installation--getting-started). To measure retrieval quality, latency and the cache on your own machine, see the [benchmark](backend/benchmark/README.md). To run only the demo frontend locally:
 
 ```bash
 cd frontend && npm install && VITE_DEMO_MODE=true npm run dev
@@ -209,6 +209,12 @@ Queries are embedded and looked up in a separate ChromaDB collection `semantic_c
    GEMINI_API_KEY=your_gemini_key
    IBM_GRANITE_API_KEY=your_watsonx_api_key
    IBM_GRANITE_PROJECT_ID=your_watsonx_project_id
+   # Optional: which provider to use by default, and the model for each one.
+   # Providers retire models, so check their model lists if calls fail.
+   DEFAULT_LLM_PROVIDER=gemini
+   GEMINI_MODEL=gemini-2.5-flash-lite
+   OPENAI_MODEL=gpt-4o-mini
+   GRANITE_MODEL=ibm/granite-3-8b-instruct
    ```
 3. Run the orchestration containers:
    ```bash

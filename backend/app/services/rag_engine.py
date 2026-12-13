@@ -100,7 +100,7 @@ class RAGEngineService:
     ) -> Dict[str, Any]:
         """Performs full sync RAG pipeline, checking semantic cache first."""
         provider = llm_provider or settings.DEFAULT_LLM_PROVIDER
-        model = llm_model or settings.DEFAULT_LLM_MODEL
+        model = llm_model or settings.model_for(provider)
         
         # 1. Check Semantic Cache
         cached_response = semantic_cache_service.get(db, user_id, user_query)

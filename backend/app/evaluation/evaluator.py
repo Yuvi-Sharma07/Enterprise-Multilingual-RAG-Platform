@@ -21,7 +21,7 @@ class RAGEvaluatorService:
     ) -> Dict[str, float]:
         """Calculates Faithfulness, Relevancy, Precision, and Recall scores for a conversation step."""
         provider = provider or settings.DEFAULT_LLM_PROVIDER
-        model = model or settings.DEFAULT_LLM_MODEL
+        model = model or settings.model_for(provider)
         
         context_str = "\n\n".join([f"Context [{idx+1}]: {c}" for idx, c in enumerate(retrieved_contexts)])
         
