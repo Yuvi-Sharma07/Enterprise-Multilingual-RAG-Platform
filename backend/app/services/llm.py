@@ -41,7 +41,7 @@ class LLMService:
     ) -> Dict[str, Any]:
         """Runs synchronous completion return."""
         provider = provider or settings.DEFAULT_LLM_PROVIDER
-        model = model or settings.DEFAULT_LLM_MODEL
+        model = model or settings.model_for(provider)
         
         start_time = time.time()
         logger.info(f"Generating completions via {provider} / {model}...")
@@ -104,7 +104,7 @@ class LLMService:
     ) -> Generator[str, None, None]:
         """Streams generated completions chunk-by-chunk."""
         provider = provider or settings.DEFAULT_LLM_PROVIDER
-        model = model or settings.DEFAULT_LLM_MODEL
+        model = model or settings.model_for(provider)
         
         logger.info(f"Initiating stream via {provider} / {model}...")
 

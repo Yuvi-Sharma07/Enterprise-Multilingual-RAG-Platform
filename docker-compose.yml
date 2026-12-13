@@ -69,6 +69,10 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - IBM_GRANITE_API_KEY=${IBM_GRANITE_API_KEY:-}
       - IBM_GRANITE_PROJECT_ID=${IBM_GRANITE_PROJECT_ID:-}
+      - DEFAULT_LLM_PROVIDER=${DEFAULT_LLM_PROVIDER:-gemini}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash-lite}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - GRANITE_MODEL=${GRANITE_MODEL:-ibm/granite-3-8b-instruct}
     ports:
       - "8000:8000"
     volumes:
@@ -100,6 +104,10 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - IBM_GRANITE_API_KEY=${IBM_GRANITE_API_KEY:-}
       - IBM_GRANITE_PROJECT_ID=${IBM_GRANITE_PROJECT_ID:-}
+      - DEFAULT_LLM_PROVIDER=${DEFAULT_LLM_PROVIDER:-gemini}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash-lite}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - GRANITE_MODEL=${GRANITE_MODEL:-ibm/granite-3-8b-instruct}
     volumes:
       - ./backend:/workspace
     depends_on:

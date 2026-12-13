@@ -41,7 +41,19 @@ class Settings(BaseSettings):
 
     # LLM Defaults
     DEFAULT_LLM_PROVIDER: str = "gemini"  # "openai", "gemini", or "granite"
-    DEFAULT_LLM_MODEL: str = "gemini-1.5-flash"  # e.g., "gpt-4o-mini", "gemini-1.5-flash", "ibm/granite-13b-chat"
+    # One model per provider, so picking a provider never sends it another
+    # provider's model name. Providers retire models: override these in .env.
+    GEMINI_MODEL: str = "gemini-2.5-flash-lite"
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    GRANITE_MODEL: str = "ibm/granite-3-8b-instruct"
+
+    def model_for(self, provider: Optional[str] = None) -> str:
+        provider = provider or self.DEFAULT_LLM_PROVIDER
+        return {
+            "gemini": self.GEMINI_MODEL,
+            "openai": self.OPENAI_MODEL,
+            "granite": self.GRANITE_MODEL,
+        }.get(provider, self.GEMINI_MODEL)
 
     # OCR Settings
     TESSERACT_CMD: str = "tesseract"
@@ -66,6 +78,8 @@ class Settings(BaseSettings):
     class Config:
         case_sensitive = True
         env_file = ".env"
+        # Unknown keys in .env (e.g. the old DEFAULT_LLM_MODEL) shouldn't stop startup
+        extra = "ignore"
 
 settings = Settings()
 
