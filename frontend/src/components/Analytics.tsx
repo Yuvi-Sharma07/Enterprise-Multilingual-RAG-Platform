@@ -37,7 +37,7 @@ export default function Analytics({ dark = false }: { dark?: boolean }) {
 
   if (error) {
     return (
-      <div className="max-w-6xl mx-auto px-8 py-10">
+      <div className="max-w-6xl mx-auto px-4 py-6 sm:px-8 sm:py-10">
         <div className="alert-danger" role="alert">
           <AlertCircle className="w-4 h-4 mt-px shrink-0" />
           <span>{error}</span>
@@ -83,9 +83,9 @@ export default function Analytics({ dark = false }: { dark?: boolean }) {
     new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 py-6 sm:px-8 sm:py-10 space-y-8">
       {/* Header */}
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display-lg text-ink">Telemetry</h1>
           <p className="text-ink-mute mt-2">Usage, latency and token consumption across the platform.</p>

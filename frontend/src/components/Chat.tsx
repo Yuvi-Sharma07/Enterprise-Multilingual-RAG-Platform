@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api, getToken, extractErrorMessage } from '../api';
-import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, X, BookOpen } from 'lucide-react';
+import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, X, BookOpen, PanelLeft } from 'lucide-react';
 
 export default function Chat() {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -12,6 +12,8 @@ export default function Chat() {
   const [streamingText, setStreamingText] = useState('');
   const [newSessionTitle, setNewSessionTitle] = useState('');
   const [selectedCitation, setSelectedCitation] = useState<any | null>(null);
+  // Below lg the conversation list is a drawer
+  const [listOpen, setListOpen] = useState(false);
   
   // Feedback states
   const [feedbackMsgId, setFeedbackMsgId] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export default function Chat() {
 
   const handleSelectSession = async (session: any) => {
     setActiveSession(session);
+    setListOpen(false);
     setStreamingText('');
     try {
       const data = await api.chat.getMessages(session.id);
@@ -50,6 +53,17 @@ export default function Chat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingText]);
+
+  useEffect(() => {
+    if (!listOpen && !selectedCitation) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setListOpen(false);
+      setSelectedCitation(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [listOpen, selectedCitation]);
 
   const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,10 +220,28 @@ export default function Chat() {
   return (
     <div className="flex h-full overflow-hidden">
 
-      {/* Conversation list */}
-      <div className="w-64 border-r border-hairline bg-canvas flex flex-col shrink-0">
-        <div className="h-16 px-4 flex items-center border-b border-hairline">
+      {/* Backdrop for the conversation drawer / source panel below lg */}
+      <div
+        onClick={() => { setListOpen(false); setSelectedCitation(null); }}
+        aria-hidden="true"
+        className={`lg:hidden fixed inset-0 z-40 bg-[rgba(13,37,61,0.45)] transition-opacity duration-200 ${
+          listOpen || selectedCitation ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Conversation list: static from lg up, drawer below */}
+      <div
+        id="conversation-list"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-2 lg:shadow-none lg:static lg:z-auto lg:w-64 lg:translate-x-0 lg:visible
+          border-r border-hairline bg-canvas flex flex-col shrink-0 transition-[transform,visibility] duration-200 ease-out ${
+          listOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'
+        }`}
+      >
+        <div className="h-14 lg:h-16 px-4 flex items-center justify-between border-b border-hairline">
           <h2 className="heading-sm text-ink">Conversations</h2>
+          <button onClick={() => setListOpen(false)} className="icon-btn lg:hidden -mr-2" aria-label="Close conversations">
+            <X className="w-4 h-4" />
+          </button>
         </div>
         <form onSubmit={handleCreateSession} className="p-3 border-b border-hairline flex gap-2">
           <input
@@ -261,18 +293,29 @@ export default function Chat() {
       <div className="flex-1 flex flex-col min-w-0 h-full">
 
         {/* Toolbar */}
-        <div className="h-16 border-b border-hairline bg-canvas flex items-center justify-between px-6 shrink-0 gap-4">
-          <h1 className="heading-md text-ink truncate">
-            {activeSession ? activeSession.title : 'Chat'}
-          </h1>
+        <div className="h-14 lg:h-16 border-b border-hairline bg-canvas flex items-center justify-between px-3 sm:px-6 shrink-0 gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              onClick={() => setListOpen(true)}
+              className="icon-btn lg:hidden shrink-0"
+              aria-label="Show conversations"
+              aria-expanded={listOpen}
+              aria-controls="conversation-list"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+            <h1 className="heading-md text-ink truncate">
+              {activeSession ? activeSession.title : 'Chat'}
+            </h1>
+          </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <label htmlFor="provider" className="caption text-ink-mute">Model</label>
+            <label htmlFor="provider" className="caption text-ink-mute hidden sm:block">Model</label>
             <select
               id="provider"
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="input !w-auto !min-h-9 !py-1.5 !text-[14px] pr-8"
+              className="input !w-auto max-w-[8.5rem] sm:max-w-none !min-h-9 !py-1.5 !text-[14px] pr-8"
             >
               {Object.entries(providerLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -283,7 +326,7 @@ export default function Chat() {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
             {!activeSession ? (
               <div className="py-24 flex flex-col items-center text-center">
                 <div className="w-12 h-12 rounded-full bg-primary-tint text-primary-text flex items-center justify-center mb-4">
@@ -291,8 +334,12 @@ export default function Chat() {
                 </div>
                 <h2 className="display-md text-ink">Ask your documents</h2>
                 <p className="text-ink-mute mt-2 max-w-sm">
-                  Pick a conversation on the left, or create a new one to start asking questions.
+                  Pick a conversation, or create a new one to start asking questions.
                 </p>
+                <button onClick={() => setListOpen(true)} className="btn-secondary mt-6 lg:hidden">
+                  <PanelLeft className="w-4 h-4" />
+                  Conversations
+                </button>
               </div>
             ) : (
               <>
@@ -393,7 +440,7 @@ export default function Chat() {
         {/* Composer */}
         {activeSession && (
           <div className="border-t border-hairline bg-canvas shrink-0">
-            <form onSubmit={handleSendMessage} className="max-w-3xl mx-auto px-6 py-4 flex gap-3 items-center">
+            <form onSubmit={handleSendMessage} className="max-w-3xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex gap-2 sm:gap-3 items-center">
               <input
                 type="text"
                 required
@@ -403,9 +450,9 @@ export default function Chat() {
                 placeholder="Ask in English, Hindi or Punjabi…"
                 className="input flex-1"
               />
-              <button type="submit" disabled={loading} className="btn-primary btn-lg shrink-0">
+              <button type="submit" disabled={loading} className="btn-primary btn-lg shrink-0" aria-label="Send">
                 <Send className="w-4 h-4" />
-                Send
+                <span className="hidden sm:inline">Send</span>
               </button>
             </form>
           </div>
@@ -414,8 +461,8 @@ export default function Chat() {
 
       {/* Citation panel */}
       {selectedCitation && (
-        <aside className="w-80 border-l border-hairline bg-canvas flex flex-col shrink-0 h-full">
-          <div className="h-16 px-5 flex items-center justify-between border-b border-hairline">
+        <aside className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 shadow-2 lg:shadow-none lg:static lg:z-auto border-l border-hairline bg-canvas flex flex-col shrink-0 h-full">
+          <div className="h-14 lg:h-16 px-5 flex items-center justify-between border-b border-hairline">
             <h3 className="heading-sm text-ink">Source</h3>
             <button onClick={() => setSelectedCitation(null)} className="icon-btn" aria-label="Close source">
               <X className="w-4 h-4" />

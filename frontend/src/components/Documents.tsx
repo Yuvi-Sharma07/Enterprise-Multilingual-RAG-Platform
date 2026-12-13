@@ -89,7 +89,7 @@ export default function Documents() {
     status === 'completed' ? 'Ready' : status === 'failed' ? 'Failed' : 'Processing';
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 py-6 sm:px-8 sm:py-10 space-y-8">
       {/* Header */}
       <div>
         <h1 className="display-lg text-ink">Documents</h1>
@@ -150,7 +150,7 @@ export default function Documents() {
 
         {/* Library */}
         <div className="lg:col-span-2 card">
-          <div className="flex items-center justify-between px-6 h-16 border-b border-hairline">
+          <div className="flex items-center justify-between px-4 sm:px-6 h-16 border-b border-hairline">
             <h2 className="heading-sm text-ink">
               Library <span className="num text-ink-mute">({documents.length})</span>
             </h2>
@@ -167,7 +167,7 @@ export default function Documents() {
           ) : (
             <ul className="divide-y divide-hairline">
               {documents.map((doc) => (
-                <li key={doc.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <li key={doc.id} className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
                     <span className="w-9 h-9 rounded-md bg-primary-tint text-primary-text flex items-center justify-center shrink-0">
                       <FileText className="w-4 h-4" />

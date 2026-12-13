@@ -49,7 +49,7 @@ export default function Admin() {
     status === 'completed' ? 'Ready' : status === 'failed' ? 'Failed' : 'Processing';
 
   const SectionHeader = ({ icon: Icon, title, count }: { icon: any; title: string; count: number }) => (
-    <div className="flex items-center gap-2 px-6 h-14 border-b border-hairline">
+    <div className="flex items-center gap-2 px-4 sm:px-6 h-14 border-b border-hairline">
       <Icon className="w-4 h-4 text-ink-mute" strokeWidth={1.75} />
       <h3 className="heading-sm text-ink">{title}</h3>
       <span className="num micro text-ink-mute">({count})</span>
@@ -57,9 +57,9 @@ export default function Admin() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 py-6 sm:px-8 sm:py-10 space-y-8">
       {/* Header */}
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display-lg text-ink">Admin</h1>
           <p className="text-ink-mute mt-2">Users, documents and the audit trail across the whole platform.</p>
@@ -87,7 +87,7 @@ export default function Admin() {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Email</th>
+                  <th className="hidden sm:table-cell">Email</th>
                   <th>Role</th>
                   <th className="text-right"><span className="sr-only">Actions</span></th>
                 </tr>
@@ -96,7 +96,7 @@ export default function Admin() {
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td className="!text-ink font-normal whitespace-nowrap">{u.full_name}</td>
-                    <td className="truncate max-w-[160px]" title={u.email}>{u.email}</td>
+                    <td className="hidden sm:table-cell truncate max-w-[160px]" title={u.email}>{u.email}</td>
                     <td>
                       <span className={u.role === 'admin' ? 'tag-soft capitalize' : 'tag-neutral capitalize'}>{u.role}</span>
                     </td>
@@ -123,7 +123,7 @@ export default function Admin() {
               <thead>
                 <tr>
                   <th>File</th>
-                  <th>Type</th>
+                  <th className="hidden sm:table-cell">Type</th>
                   <th>Status</th>
                   <th className="text-right">Version</th>
                 </tr>
@@ -132,7 +132,7 @@ export default function Admin() {
                 {documents.map((doc) => (
                   <tr key={doc.id}>
                     <td className="!text-ink font-normal truncate max-w-[180px]" title={doc.name}>{doc.name}</td>
-                    <td className="uppercase micro">{doc.file_type}</td>
+                    <td className="hidden sm:table-cell uppercase micro">{doc.file_type}</td>
                     <td><span className={docStatusTag(doc.status)}>{docStatusLabel(doc.status)}</span></td>
                     <td className="text-right num">v{doc.latest_version}</td>
                   </tr>
