@@ -1,0 +1,33 @@
+Master Services Agreement between Acme Corp ("Client") and the Vendor
+
+Clause 1. Definitions. "Services" means the work described in each Statement of Work. "Deliverables" means any output provided by the Vendor under a Statement of Work. "Confidential Information" means any non-public information disclosed by either party.
+
+Clause 2. Term. This Agreement starts on the Effective Date and continues for an initial term of 3 years. It renews automatically for successive one-year terms unless either party gives notice of non-renewal at least 90 days before the end of the current term.
+
+Clause 3. Payment Terms. The Client shall pay undisputed invoices within 45 days of receiving a valid invoice (Net 45). Invoices must include the purchase order number. Disputed amounts must be raised within 15 days of receiving the invoice, and the undisputed portion must still be paid on time.
+
+Clause 4. Late Payment. Payments not made by the due date attract interest at 1.5% per month on the overdue amount, calculated from the due date until the date of payment.
+
+Clause 5. Price Changes. Rates are fixed for the first 12 months. After that, the Vendor may increase rates once a year by no more than 5%, with 60 days of written notice.
+
+Clause 6. Service Levels. The Vendor guarantees 99.9% monthly availability for hosted services. If availability falls below this level, the Client receives a service credit of 10% of that month's fees for each full 0.5% below the target, up to a maximum of 30% of the monthly fees.
+
+Clause 7. Termination for Convenience. Either party may terminate this Agreement for convenience by giving 90 days of written notice. The Client shall pay for services performed up to the termination date.
+
+Clause 8. Termination for Cause. Either party may terminate immediately by written notice if the other party commits a material breach that is not cured within 30 days of receiving notice of the breach, or if the other party becomes insolvent.
+
+Clause 9. Confidentiality. Each party shall keep the other party's Confidential Information secret and use it only to perform this Agreement. Confidentiality obligations survive for 5 years after this Agreement ends.
+
+Clause 10. Data Protection. The Vendor shall process personal data only on the Client's documented instructions and shall notify the Client of any personal data breach within 48 hours of becoming aware of it.
+
+Clause 11. Intellectual Property. All Deliverables created specifically for the Client become the Client's property on full payment. The Vendor keeps ownership of its pre-existing tools and grants the Client a perpetual licence to use them as part of the Deliverables.
+
+Clause 12. Limitation of Liability. Except for breaches of confidentiality and indemnity obligations, each party's total liability under this Agreement is limited to the total fees paid in the 12 months before the claim.
+
+Clause 13. Insurance. The Vendor shall maintain professional indemnity insurance of at least INR 5 crore for the term of this Agreement and for 2 years after it ends.
+
+Clause 14. Subcontracting. The Vendor may not subcontract any part of the Services without the Client's prior written consent.
+
+Clause 15. Governing Law and Disputes. This Agreement is governed by the laws of India. Disputes shall first be escalated to senior management for 30 days, and unresolved disputes shall be settled by arbitration in Bengaluru by a sole arbitrator.
+
+Clause 16. Notices. Notices must be in writing and sent by email with a copy by registered post to the addresses in the Statement of Work.
