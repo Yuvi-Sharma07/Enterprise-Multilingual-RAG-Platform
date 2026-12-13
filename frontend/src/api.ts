@@ -1,5 +1,8 @@
 const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
+/** Static demo build: the backend is replaced by an in-browser mock with sample data. */
+export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
+
 // Token helpers
 export const getToken = () => localStorage.getItem('token');
 export const setToken = (token: string) => localStorage.setItem('token', token);
@@ -27,6 +30,11 @@ export function extractErrorMessage(data: any): string | null {
 
 // Common request function
 async function request(endpoint: string, options: RequestInit = {}) {
+  if (DEMO) {
+    const { demoRequest } = await import('./demo/mockApi');
+    return demoRequest(endpoint, options);
+  }
+
   const token = getToken();
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');

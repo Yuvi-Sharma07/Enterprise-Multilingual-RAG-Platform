@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, setToken, setUser } from '../api';
+import { api, setToken, setUser, DEMO } from '../api';
 import { AlertCircle, ArrowRight, Sparkles, Languages, ShieldCheck, Search } from 'lucide-react';
 
 interface AuthProps {
@@ -45,8 +45,8 @@ function GradientMesh() {
 
 export default function Auth({ onAuthSuccess }: AuthProps) {
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(DEMO ? 'demo@antigravity.dev' : '');
+  const [password, setPassword] = useState(DEMO ? 'demo-password' : '');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -121,6 +121,13 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
             <p className="mt-1.5 text-[14px] text-[#61718a]">
               {isLogin ? 'Welcome back.' : 'Start asking your documents questions.'}
             </p>
+
+            {DEMO && (
+              <div className="mt-5 rounded-[8px] bg-[#f6f9fc] border border-[#e3e8ee] px-4 py-3 text-[13px] text-[#273951] leading-[1.5]">
+                <span className="font-medium text-[#0d253d]">Live demo.</span> The sign-in is pre-filled; press Sign in.
+                It runs in your browser on sample company documents, so nothing you type leaves the page.
+              </div>
+            )}
 
             {error && (
               <div className="mt-6 flex items-start gap-3 rounded-[8px] bg-[#fde8ef] text-[#c4164f] px-4 py-3 text-[13px]">
