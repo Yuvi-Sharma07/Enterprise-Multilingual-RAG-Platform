@@ -1,4 +1,4 @@
-import os
+import uuid
 import logging
 from celery import Celery
 from sqlalchemy.orm import Session
@@ -7,7 +7,7 @@ from app.core.database import SessionLocal
 from app.services.document_processing import document_processing_service
 from app.services.embedding import embedding_service
 from app.vector_store.chroma import vector_store
-from app.repositories.document import document_repository, document_version_repository, document_chunk_repository
+from app.repositories.document import document_repository, document_version_repository
 from app.models.models import DocumentChunk
 
 logger = logging.getLogger("app.workers.tasks")
@@ -37,8 +37,8 @@ def process_document_task(document_id: str, version_id: str, file_path: str, fil
     # Establish separate DB session for worker execution
     db: Session = SessionLocal()
     
-    document = document_repository.get(db, id=document_id)
-    version = document_version_repository.get(db, id=version_id)
+    document = document_repository.get(db, id=uuid.UUID(document_id))
+    version = document_version_repository.get(db, id=uuid.UUID(version_id))
     
     if not document or not version:
         logger.error(f"Failed to find document {document_id} or version {version_id} in database.")
@@ -113,10 +113,27 @@ def process_document_task(document_id: str, version_id: str, file_path: str, fil
             documents=chroma_docs
         )
         
-        # 7. Finalize database transaction
+        # 7. Retire chunks of older versions so retrieval only sees the latest content
+        stale_chunks = db.query(DocumentChunk).filter(
+            DocumentChunk.document_id == document.id,
+            DocumentChunk.version_id != version.id
+        ).all()
+        stale_vector_ids = [c.vector_chunk_id for c in stale_chunks]
+        for c in stale_chunks:
+            db.delete(c)
+
+        # 8. Finalize database transaction
         version.chunk_count = len(raw_chunks)
         document.status = "completed"
         db.commit()
+
+        if stale_vector_ids:
+            try:
+                vector_store.delete_embeddings(stale_vector_ids)
+                logger.info(f"Removed {len(stale_vector_ids)} vectors from previous versions of {document_id}")
+            except Exception as e:
+                logger.error(f"Failed to remove stale vectors for document {document_id}: {str(e)}")
+
         logger.info(f"Successfully indexed document {document_id}")
         return True
         

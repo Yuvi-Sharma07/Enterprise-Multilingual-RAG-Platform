@@ -1,4 +1,4 @@
-from typing import List, Optional, Any, Dict
+from typing import List, Optional, Any
 from sqlalchemy.orm import Session
 from app.repositories.base import BaseRepository
 from app.models.models import Document, DocumentVersion, DocumentChunk

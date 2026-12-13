@@ -1,12 +1,10 @@
 import logging
 import json
-import time
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.database import SessionLocal
 from app.services.llm import llm_service
-from app.models.models import ChatMessage, AnalyticsEvent
+from app.models.models import ChatMessage
 
 logger = logging.getLogger("app.evaluation")
 

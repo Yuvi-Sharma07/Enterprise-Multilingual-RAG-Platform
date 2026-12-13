@@ -10,21 +10,40 @@ logger = logging.getLogger("app.vector_store.chroma")
 class ChromaVectorStore(BaseVectorStore):
     """Implementation of BaseVectorStore utilizing ChromaDB HttpClient."""
     def __init__(self):
+        # Connect lazily: connecting at import time would crash the API and the
+        # Celery worker on startup whenever ChromaDB isn't reachable yet.
+        self._client = None
+        self._collection = None
+
+    def _connect(self) -> None:
         try:
             logger.info(f"Connecting to ChromaDB at {settings.CHROMA_HOST}:{settings.CHROMA_PORT}...")
-            self.client = chromadb.HttpClient(
-                host=settings.CHROMA_HOST, 
+            client = chromadb.HttpClient(
+                host=settings.CHROMA_HOST,
                 port=settings.CHROMA_PORT
             )
             # Create or open collection
-            self.collection = self.client.get_or_create_collection(
+            self._collection = client.get_or_create_collection(
                 name=settings.CHROMA_COLLECTION_NAME,
                 metadata={"hnsw:space": "cosine"} # Enforces cosine similarity metric
             )
+            self._client = client
             logger.info("ChromaDB connection established successfully.")
         except Exception as e:
             logger.error(f"Failed to connect to ChromaDB: {str(e)}")
             raise VectorStoreException(f"ChromaDB connection failed: {str(e)}")
+
+    @property
+    def client(self):
+        if self._client is None:
+            self._connect()
+        return self._client
+
+    @property
+    def collection(self):
+        if self._collection is None:
+            self._connect()
+        return self._collection
 
     def add_embeddings(
         self, 
@@ -102,7 +121,7 @@ class ChromaVectorStore(BaseVectorStore):
         try:
             self.client.reset()
             # Recreate the collection after reset
-            self.collection = self.client.get_or_create_collection(
+            self._collection = self.client.get_or_create_collection(
                 name=settings.CHROMA_COLLECTION_NAME,
                 metadata={"hnsw:space": "cosine"}
             )

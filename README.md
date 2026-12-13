@@ -1,6 +1,47 @@
-# RAG: Multilingual Document Intelligence & RAG Platform
+# Multilingual Document Intelligence & RAG Platform
 
-A production-grade, enterprise-ready Multilingual RAG (Retrieval-Augmented Generation) Platform. Built using FastAPI, PostgreSQL, Redis, Celery, ChromaDB, and React with TypeScript, it implements clean architecture, repository patterns, and background indexing to scale ingestion and query execution.
+Upload company documents (PDF, Word, scanned files) and ask questions about them in **English, Hindi or Punjabi**. Answers are grounded in your files, cite the exact pages they came from, and stream in as they are written.
+
+**[Try the live demo →](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/)** No sign-up: the login is pre-filled. The demo is the real React frontend running on sample data in your browser; the full stack below runs with Docker Compose.
+
+![Chat with cited sources](docs/screenshots/chat.png)
+
+| Documents and versioning | Telemetry dashboard |
+| --- | --- |
+| ![Documents](docs/screenshots/documents.png) | ![Telemetry](docs/screenshots/telemetry.png) |
+| **Admin: users, roles and audit log** | **Dark mode** |
+| ![Admin](docs/screenshots/admin.png) | ![Dark mode](docs/screenshots/chat-dark.png) |
+
+<p align="center"><img src="docs/screenshots/mobile.png" width="300" alt="Mobile layout"></p>
+
+### What it does
+
+- **Multilingual questions.** Detects Hindi and Punjabi, translates the query for retrieval, and answers in the language you asked in.
+- **Hybrid retrieval.** Dense vectors (`BAAI/bge-m3` in ChromaDB) and BM25 keyword search, fused with Reciprocal Rank Fusion, then reranked by a cross-encoder.
+- **Cited answers.** Every answer links to the page excerpts it used.
+- **Background ingestion.** Celery workers parse PDF, DOCX and TXT (with OCR for scans), chunk, embed and index them. Re-uploading a file creates a new version and replaces the old vectors.
+- **Several LLM providers.** Google Gemini, OpenAI or IBM Granite, chosen per question; answers stream over Server-Sent Events.
+- **Per-user semantic cache.** Similar repeat questions are answered from a vector cache, scoped to each user.
+- **Admin and telemetry.** Role-based access, audit log, token and latency metrics, thumbs up/down feedback, Prometheus metrics.
+
+### Tech stack
+
+**Backend:** Python, FastAPI, SQLAlchemy 2, PostgreSQL, Redis, Celery, ChromaDB, sentence-transformers, JWT auth
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Recharts
+**Infrastructure:** Docker Compose, NGINX, GitHub Actions (CI and the GitHub Pages demo)
+
+### Run it yourself
+
+```bash
+git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.git
+cd Enterprise-Multilingual-RAG-Platform
+```
+
+Then follow [Installation & Getting Started](#4-installation--getting-started). To run only the demo frontend locally:
+
+```bash
+cd frontend && npm install && VITE_DEMO_MODE=true npm run dev
+```
 
 ---
 
@@ -156,10 +197,14 @@ Queries are embedded and looked up in a separate ChromaDB collection `semantic_c
 ### Local Deployment with Docker Compose
 1. Clone the repository and navigate to the directory:
    ```bash
-   cd RAG
+   git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.git
+   cd Enterprise-Multilingual-RAG-Platform
    ```
-2. Create a `.env` file in the root:
+2. Create a `.env` file in the root (`JWT_SECRET` is required, e.g. from `openssl rand -hex 32`):
    ```env
+   JWT_SECRET=a_long_random_secret
+   ADMIN_PASSWORD=choose_an_admin_password
+   POSTGRES_PASSWORD=choose_a_db_password
    OPENAI_API_KEY=your_openai_key
    GEMINI_API_KEY=your_gemini_key
    IBM_GRANITE_API_KEY=your_watsonx_api_key
@@ -174,8 +219,8 @@ Queries are embedded and looked up in a separate ChromaDB collection `semantic_c
    - **FastAPI API Docs (Swagger UI):** `http://localhost/docs`
    - **Prometheus Metrics:** `http://localhost/metrics`
    - **Admin Login:**
-     - **Email:** `admin@ragplatform.com`
-     - **Password:** `AdminSecuredPassword2026!`
+     - **Email:** `admin@ragplatform.com` (override with `ADMIN_EMAIL`)
+     - **Password:** the `ADMIN_PASSWORD` from your `.env`. If you left it unset, a random password is generated on first startup and printed in the `web` container logs.
 
 ---
 

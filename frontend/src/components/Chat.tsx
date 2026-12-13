@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, getToken } from '../api';
-import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, Eye, X, BookOpen } from 'lucide-react';
+import { api, getToken, extractErrorMessage, DEMO } from '../api';
+import { SUGGESTED_QUESTIONS } from '../demo/data';
+import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, X, BookOpen, PanelLeft } from 'lucide-react';
 
 export default function Chat() {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -12,6 +13,8 @@ export default function Chat() {
   const [streamingText, setStreamingText] = useState('');
   const [newSessionTitle, setNewSessionTitle] = useState('');
   const [selectedCitation, setSelectedCitation] = useState<any | null>(null);
+  // Below lg the conversation list is a drawer
+  const [listOpen, setListOpen] = useState(false);
   
   // Feedback states
   const [feedbackMsgId, setFeedbackMsgId] = useState<string | null>(null);
@@ -34,6 +37,7 @@ export default function Chat() {
 
   const handleSelectSession = async (session: any) => {
     setActiveSession(session);
+    setListOpen(false);
     setStreamingText('');
     try {
       const data = await api.chat.getMessages(session.id);
@@ -50,6 +54,17 @@ export default function Chat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingText]);
+
+  useEffect(() => {
+    if (!listOpen && !selectedCitation) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setListOpen(false);
+      setSelectedCitation(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [listOpen, selectedCitation]);
 
   const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,11 +95,14 @@ export default function Chat() {
   };
 
   // SSE Stream Message Handler
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !activeSession || loading) return;
+    sendQuestion(input);
+  };
 
-    const queryText = input;
+  const sendQuestion = async (queryText: string) => {
+    if (!queryText.trim() || !activeSession || loading) return;
+
     setInput('');
     setLoading(true);
     setStreamingText('');
@@ -102,46 +120,60 @@ export default function Chat() {
     const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
     try {
-      const response = await fetch(`${API_URL}/chat/sessions/${activeSession.id}/message/stream`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          content: queryText,
-          llm_provider: provider
-        })
-      });
+      if (DEMO) {
+        const { demoStream } = await import('../demo/mockApi');
+        let accumulated = '';
+        for await (const token of demoStream(activeSession.id, queryText, provider)) {
+          accumulated += token;
+          setStreamingText(accumulated);
+        }
+      } else {
+        const response = await fetch(`${API_URL}/chat/sessions/${activeSession.id}/message/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            content: queryText,
+            llm_provider: provider
+          })
+        });
 
-      if (!response.ok) {
-        throw new Error('Streaming failed');
-      }
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => null);
+          throw new Error(extractErrorMessage(errBody) || `Streaming failed (${response.status})`);
+        }
 
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let accumulated = '';
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
+        let accumulated = '';
+        // Network chunks don't align with SSE lines: keep the trailing partial line
+        // in a buffer and only parse complete lines.
+        let buffer = '';
 
-      if (reader) {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
+        if (reader) {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
 
-          const chunk = decoder.decode(value);
-          const lines = chunk.split('\n');
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const parsed = JSON.parse(line.substring(6));
-                if (parsed.token) {
-                  accumulated += parsed.token;
-                  setStreamingText(accumulated);
-                } else if (parsed.error) {
-                  setStreamingText((prev) => prev + `\n[Stream Error: ${parsed.error}]`);
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const parsed = JSON.parse(line.substring(6));
+                  if (parsed.token) {
+                    accumulated += parsed.token;
+                    setStreamingText(accumulated);
+                  } else if (parsed.error) {
+                    setStreamingText((prev) => prev + `\n[Stream Error: ${parsed.error}]`);
+                  }
+                } catch (err) {
+                  // Ignore incomplete JSON chunks (normal in stream splitting)
                 }
-              } catch (err) {
-                // Ignore incomplete JSON chunks (normal in stream splitting)
               }
             }
           }
@@ -192,274 +224,327 @@ export default function Chat() {
     }
   };
 
+  const providerLabels: Record<string, string> = {
+    gemini: 'Google Gemini',
+    openai: 'OpenAI GPT-4o',
+    granite: 'IBM Granite',
+  };
+
   return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-slate-50 dark:bg-slate-950">
-      
-      {/* Session Sidebar */}
-      <div className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 flex flex-col shrink-0">
-        <form onSubmit={handleCreateSession} className="p-4 border-b border-slate-100 dark:border-slate-800 flex gap-2">
+    <div className="flex h-full overflow-hidden">
+
+      {/* Backdrop for the conversation drawer / source panel below lg */}
+      <div
+        onClick={() => { setListOpen(false); setSelectedCitation(null); }}
+        aria-hidden="true"
+        className={`lg:hidden fixed inset-0 z-40 bg-[rgba(13,37,61,0.45)] transition-opacity duration-200 ${
+          listOpen || selectedCitation ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Conversation list: static from lg up, drawer below */}
+      <div
+        id="conversation-list"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-2 lg:shadow-none lg:static lg:z-auto lg:w-64 lg:translate-x-0 lg:visible
+          border-r border-hairline bg-canvas flex flex-col shrink-0 transition-[transform,visibility] duration-200 ease-out ${
+          listOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'
+        }`}
+      >
+        <div className="h-14 lg:h-16 px-4 flex items-center justify-between border-b border-hairline">
+          <h2 className="heading-sm text-ink">Conversations</h2>
+          <button onClick={() => setListOpen(false)} className="icon-btn lg:hidden -mr-2" aria-label="Close conversations">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <form onSubmit={handleCreateSession} className="p-3 border-b border-hairline flex gap-2">
           <input
             type="text"
             required
-            placeholder="New chat title..."
+            aria-label="New conversation title"
+            placeholder="New conversation"
             value={newSessionTitle}
             onChange={(e) => setNewSessionTitle(e.target.value)}
-            className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs focus:border-blue-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder-slate-500"
+            className="input !min-h-9 !py-1.5 !text-[14px]"
           />
-          <button 
-            type="submit" 
-            className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-500 transition-colors"
-          >
-            Create
+          <button type="submit" className="btn-primary shrink-0" title="Create conversation">
+            New
           </button>
         </form>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-          {sessions.map((sess) => (
-            <div
-              key={sess.id}
-              onClick={() => handleSelectSession(sess)}
-              className={`p-3 rounded-xl flex items-center justify-between cursor-pointer group transition-all ${
-                activeSession?.id === sess.id
-                  ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border border-transparent'
-              }`}
-            >
-              <div className="truncate text-xs font-medium mr-2">{sess.title}</div>
-              <button
-                onClick={(e) => handleDeleteSession(sess.id, e)}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 rounded transition-all"
-                title="Delete Session"
+        <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+          {sessions.length === 0 && (
+            <p className="micro text-ink-mute px-3 py-4">No conversations yet.</p>
+          )}
+          {sessions.map((sess) => {
+            const active = activeSession?.id === sess.id;
+            return (
+              <div
+                key={sess.id}
+                onClick={() => handleSelectSession(sess)}
+                className={`h-9 pl-3 pr-1 rounded-md flex items-center justify-between cursor-pointer group transition-colors ${
+                  active
+                    ? 'bg-primary-tint text-primary-text'
+                    : 'text-ink-secondary hover:bg-canvas-soft hover:text-ink'
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
+                <div className={`truncate text-[14px] mr-2 ${active ? 'font-normal' : ''}`}>{sess.title}</div>
+                <button
+                  onClick={(e) => handleDeleteSession(sess.id, e)}
+                  className="icon-btn !w-7 !h-7 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:!text-danger"
+                  title="Delete conversation"
+                  aria-label={`Delete ${sess.title}`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Chat Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 h-full relative">
-        
-        {/* Model Toolbar */}
-        <div className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 flex items-center justify-between px-6 shrink-0">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-500" />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              {activeSession ? activeSession.title : 'Select or Create a Chat Thread'}
-            </span>
+      {/* Chat workspace */}
+      <div className="flex-1 flex flex-col min-w-0 h-full">
+
+        {/* Toolbar */}
+        <div className="h-14 lg:h-16 border-b border-hairline bg-canvas flex items-center justify-between px-3 sm:px-6 shrink-0 gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              onClick={() => setListOpen(true)}
+              className="icon-btn lg:hidden shrink-0"
+              aria-label="Show conversations"
+              aria-expanded={listOpen}
+              aria-controls="conversation-list"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+            <h1 className="heading-md text-ink truncate">
+              {activeSession ? activeSession.title : 'Chat'}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">LLM Provider</label>
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="provider" className="caption text-ink-mute hidden sm:block">Model</label>
             <select
+              id="provider"
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs font-semibold px-2.5 py-1.5 focus:border-blue-500 focus:outline-none text-slate-700 dark:text-slate-300"
+              className="input !w-auto max-w-[8.5rem] sm:max-w-none !min-h-9 !py-1.5 !text-[14px] pr-8"
             >
-              <option value="gemini">Google Gemini 1.5</option>
-              <option value="openai">OpenAI GPT-4o</option>
-              <option value="granite">IBM Granite-13b</option>
+              {Object.entries(providerLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
         </div>
 
-        {/* Message Thread Scrollport */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {!activeSession ? (
-            <div className="h-full flex flex-col items-center justify-center text-center">
-              <Database className="w-12 h-12 text-slate-300 dark:text-slate-800 mb-2" />
-              <p className="text-slate-400 text-sm">Select a discussion session from the sidebar or click "Create" to start a new query.</p>
-            </div>
-          ) : (
-            <>
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col max-w-3xl ${
-                    msg.sender === 'user' ? 'ml-auto items-end' : 'mr-auto items-start'
-                  }`}
-                >
-                  <div
-                    className={`px-4 py-3 rounded-2xl text-sm ${
-                      msg.sender === 'user'
-                        ? 'bg-blue-600 text-white rounded-br-none shadow-md shadow-blue-500/10'
-                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-none shadow-sm'
-                    }`}
-                  >
-                    {/* Render text paragraphs */}
-                    <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
-
-                    {/* Metadata: translation banner and retrieved source tags */}
-                    {msg.sender === 'ai' && (msg.query_translation || (msg.retrieved_chunks && msg.retrieved_chunks.length > 0)) && (
-                      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex flex-wrap gap-2 items-center justify-between">
-                        
-                        {/* Translation Indicators */}
-                        {msg.query_translation && (
-                          <div className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
-                            <Languages className="w-3.5 h-3.5" />
-                            <span>Translated query matching: "{msg.query_translation}"</span>
-                          </div>
-                        )}
-
-                        {/* Citation tags */}
-                        {msg.retrieved_chunks && msg.retrieved_chunks.length > 0 && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <BookOpen className="w-3.5 h-3.5 text-blue-500" />
-                            <span className="text-[10px] font-semibold text-slate-400">Sources:</span>
-                            {msg.retrieved_chunks.map((chunk: any, idx: number) => (
-                              <button
-                                key={idx}
-                                onClick={() => setSelectedCitation(chunk)}
-                                className="px-1.5 py-0.5 bg-blue-500/10 dark:bg-blue-500/5 hover:bg-blue-500/20 text-blue-500 rounded text-[10px] font-bold border border-blue-500/20 hover:border-blue-500/30 transition-all cursor-pointer"
-                              >
-                                Page {chunk.page}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+            {!activeSession ? (
+              <div className="py-24 flex flex-col items-center text-center">
+                <div className="w-12 h-12 rounded-full bg-primary-tint text-primary-text flex items-center justify-center mb-4">
+                  <Database className="w-5 h-5" />
+                </div>
+                <h2 className="display-md text-ink">Ask your documents</h2>
+                <p className="text-ink-mute mt-2 max-w-sm">
+                  Pick a conversation, or create a new one to start asking questions.
+                </p>
+                <button onClick={() => setListOpen(true)} className="btn-secondary mt-6 lg:hidden">
+                  <PanelLeft className="w-4 h-4" />
+                  Conversations
+                </button>
+              </div>
+            ) : (
+              <>
+                {messages.length === 0 && !streamingText && (
+                  <div className="py-16 text-center">
+                    <p className="text-ink-mute">Ask a question in English, Hindi or Punjabi.</p>
+                    {DEMO && (
+                      <div className="mt-6 flex flex-wrap justify-center gap-2">
+                        {SUGGESTED_QUESTIONS.map((q) => (
+                          <button key={q} type="button" onClick={() => sendQuestion(q)} className="btn-secondary !text-[14px] !min-h-9">
+                            {q}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
+                )}
 
-                  {/* Message Action Footer (for AI messages only) */}
-                  {msg.sender === 'ai' && (
-                    <div className="flex items-center gap-2.5 mt-1.5 px-2">
-                      <button
-                        onClick={() => openFeedbackModal(msg.id, 1)}
-                        className={`p-1.5 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 ${
-                          msg.feedback_rating === 1 ? 'text-emerald-500 bg-emerald-500/5 border border-emerald-500/10' : 'text-slate-400'
-                        }`}
-                        title="Thumb Up"
-                      >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => openFeedbackModal(msg.id, -1)}
-                        className={`p-1.5 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 ${
-                          msg.feedback_rating === -1 ? 'text-red-500 bg-red-500/5 border border-red-500/10' : 'text-slate-400'
-                        }`}
-                        title="Thumb Down"
-                      >
-                        <ThumbsDown className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                        {msg.response_time_ms ? `${(msg.response_time_ms / 1000).toFixed(2)}s` : ''} 
-                        {msg.tokens_used ? ` | ${msg.tokens_used} tokens` : ''}
-                      </span>
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+                  >
+                    <div
+                      className={
+                        msg.sender === 'user'
+                          ? 'max-w-[85%] px-4 py-2.5 rounded-[12px] rounded-br-[4px] bg-navy text-white'
+                          : 'max-w-full w-full card px-5 py-4'
+                      }
+                    >
+                      <div className="whitespace-pre-wrap leading-[1.55] text-[15px]">{msg.content}</div>
+
+                      {/* Translation + sources */}
+                      {msg.sender === 'ai' && (msg.query_translation || (msg.retrieved_chunks && msg.retrieved_chunks.length > 0)) && (
+                        <div className="mt-4 pt-3 border-t border-hairline flex flex-col gap-2">
+                          {msg.query_translation && (
+                            <div className="flex items-center gap-1.5 micro text-ink-mute">
+                              <Languages className="w-3.5 h-3.5 shrink-0" />
+                              <span>Searched as: “{msg.query_translation}”</span>
+                            </div>
+                          )}
+
+                          {msg.retrieved_chunks && msg.retrieved_chunks.length > 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <BookOpen className="w-3.5 h-3.5 text-ink-mute" />
+                              <span className="micro text-ink-mute mr-0.5">Sources</span>
+                              {msg.retrieved_chunks.map((chunk: any, idx: number) => (
+                                <button
+                                  key={idx}
+                                  onClick={() => setSelectedCitation(chunk)}
+                                  className="tag-soft num hover:opacity-80 transition-opacity"
+                                >
+                                  p. {chunk.page}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))}
 
-              {/* Streaming text placeholder */}
-              {streamingText && (
-                <div className="flex flex-col items-start max-w-3xl mr-auto">
-                  <div className="px-4 py-3 rounded-2xl rounded-bl-none text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 shadow-sm">
-                    <div className="whitespace-pre-wrap leading-relaxed">{streamingText}</div>
+                    {/* Feedback + stats (AI messages) */}
+                    {msg.sender === 'ai' && (
+                      <div className="flex items-center gap-1 mt-1.5">
+                        <button
+                          onClick={() => openFeedbackModal(msg.id, 1)}
+                          className={`icon-btn !w-7 !h-7 ${msg.feedback_rating === 1 ? '!text-success bg-success-bg' : ''}`}
+                          title="Helpful"
+                          aria-label="Mark as helpful"
+                        >
+                          <ThumbsUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => openFeedbackModal(msg.id, -1)}
+                          className={`icon-btn !w-7 !h-7 ${msg.feedback_rating === -1 ? '!text-danger bg-danger-bg' : ''}`}
+                          title="Not helpful"
+                          aria-label="Mark as not helpful"
+                        >
+                          <ThumbsDown className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="micro num text-ink-mute ml-1.5">
+                          {msg.response_time_ms ? `${(msg.response_time_ms / 1000).toFixed(2)}s` : ''}
+                          {msg.tokens_used ? ` · ${msg.tokens_used.toLocaleString()} tokens` : ''}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1.5 animate-pulse flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-blue-500 animate-spin" /> Streaming response...
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-          <div ref={messagesEndRef} />
+                ))}
+
+                {/* Streaming answer */}
+                {streamingText && (
+                  <div className="flex flex-col items-start">
+                    <div className="w-full card px-5 py-4">
+                      <div className="whitespace-pre-wrap leading-[1.55] text-[15px]">{streamingText}</div>
+                    </div>
+                    <span className="micro text-ink-mute mt-1.5 flex items-center gap-1.5">
+                      <Sparkles className="w-3 h-3 text-primary-text animate-pulse" /> Writing answer…
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
         </div>
 
-        {/* Input Bar */}
+        {/* Composer */}
         {activeSession && (
-          <form onSubmit={handleSendMessage} className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex gap-3 items-center shrink-0">
-            <input
-              type="text"
-              required
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask documents in English, Hindi, or Punjabi..."
-              className="flex-1 px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:border-blue-500 focus:outline-none text-sm text-slate-950 dark:text-slate-50 placeholder-slate-400"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="p-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-blue-500/10 hover:shadow-blue-500/20 transition-all shrink-0"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
+          <div className="border-t border-hairline bg-canvas shrink-0">
+            <form onSubmit={handleSendMessage} className="max-w-3xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex gap-2 sm:gap-3 items-center">
+              <input
+                type="text"
+                required
+                aria-label="Message"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask in English, Hindi or Punjabi…"
+                className="input flex-1"
+              />
+              <button type="submit" disabled={loading} className="btn-primary btn-lg shrink-0" aria-label="Send">
+                <Send className="w-4 h-4" />
+                <span className="hidden sm:inline">Send</span>
+              </button>
+            </form>
+          </div>
         )}
       </div>
 
-      {/* Citation Overlay Panel */}
+      {/* Citation panel */}
       {selectedCitation && (
-        <div className="w-80 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6 flex flex-col shrink-0 h-full relative">
-          <button
-            onClick={() => setSelectedCitation(null)}
-            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
-            <BookOpen className="w-5 h-5 text-blue-500" />
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Retrieved Citation</h3>
+        <aside className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 shadow-2 lg:shadow-none lg:static lg:z-auto border-l border-hairline bg-canvas flex flex-col shrink-0 h-full">
+          <div className="h-14 lg:h-16 px-5 flex items-center justify-between border-b border-hairline">
+            <h3 className="heading-sm text-ink">Source</h3>
+            <button onClick={() => setSelectedCitation(null)} className="icon-btn" aria-label="Close source">
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          
-          <div className="space-y-4 overflow-y-auto flex-1 pr-1 text-xs">
+
+          <div className="p-5 space-y-5 overflow-y-auto flex-1">
             <div>
-              <span className="font-semibold text-slate-400 block mb-1">Page Reference</span>
-              <span className="px-2 py-0.5 bg-blue-500/10 text-blue-500 rounded font-bold">
-                Page {selectedCitation.page}
-              </span>
+              <span className="eyebrow block mb-2">Page</span>
+              <span className="tag-soft num">p. {selectedCitation.page}</span>
             </div>
-            
             <div>
-              <span className="font-semibold text-slate-400 block mb-1">Source Snippet</span>
-              <p className="text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800 leading-relaxed italic">
-                "{selectedCitation.text}"
+              <span className="eyebrow block mb-2">Excerpt</span>
+              <p className="text-[14px] text-ink-secondary bg-canvas-soft border border-hairline rounded-md p-3 leading-[1.55]">
+                {selectedCitation.text}
               </p>
             </div>
           </div>
-        </div>
+        </aside>
       )}
 
-      {/* Feedback Rating/Comment Modal */}
+      {/* Feedback modal */}
       {feedbackMsgId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              {feedbackRating > 0 ? (
-                <ThumbsUp className="w-5 h-5 text-emerald-500" />
-              ) : (
-                <ThumbsDown className="w-5 h-5 text-red-500" />
-              )}
-              Submit Response Feedback
-            </h3>
+        <div className="modal-backdrop" onClick={() => setFeedbackMsgId(null)}>
+          <div
+            className="modal max-w-md space-y-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedback-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                feedbackRating > 0 ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'
+              }`}>
+                {feedbackRating > 0 ? <ThumbsUp className="w-4 h-4" /> : <ThumbsDown className="w-4 h-4" />}
+              </span>
+              <h3 id="feedback-title" className="heading-md text-ink">
+                {feedbackRating > 0 ? 'What was helpful?' : 'What went wrong?'}
+              </h3>
+            </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Comment (Optional)</label>
+              <label htmlFor="feedback-comment" className="label">Comment (optional)</label>
               <textarea
+                id="feedback-comment"
                 value={feedbackComment}
                 onChange={(e) => setFeedbackComment(e.target.value)}
-                placeholder="What did you like or dislike about this response?"
+                placeholder="Tell us about this answer"
                 rows={3}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:border-blue-500 focus:outline-none transition-colors text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500"
+                className="input resize-none"
               />
             </div>
 
             <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setFeedbackMsgId(null)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold rounded-xl transition-all"
-              >
+              <button type="button" onClick={() => setFeedbackMsgId(null)} className="btn-ghost">
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleFeedbackSubmit}
-                className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-500 text-sm font-semibold rounded-xl transition-all shadow-md shadow-blue-500/10"
-              >
-                Submit Feedback
+              <button type="button" onClick={handleFeedbackSubmit} className="btn-primary">
+                Submit feedback
               </button>
             </div>
           </div>

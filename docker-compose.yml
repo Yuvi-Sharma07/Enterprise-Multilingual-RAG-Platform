@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: rag_db
     ports:
       - "5432:5432"
@@ -34,7 +34,7 @@ services:
       retries: 5
 
   chroma:
-    image: chromadb/chroma:0.4.15
+    image: chromadb/chroma:0.5.23  # keep in sync with chromadb in backend/requirements.txt
     container_name: rag-chroma
     restart: always
     ports:
@@ -44,6 +44,7 @@ services:
     environment:
       - ANONYMIZED_TELEMETRY=False
       - ALLOW_RESET=True
+      - IS_PERSISTENT=TRUE
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
       interval: 5s
@@ -57,13 +58,17 @@ services:
     container_name: rag-web
     restart: always
     environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/rag_db
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:-password}@db:5432/rag_db
       - REDIS_URL=redis://redis:6379/0
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
-      - JWT_SECRET=supersecretjwtkeyforragplatform2026
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env (see README)}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ragplatform.com}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - IBM_GRANITE_API_KEY=${IBM_GRANITE_API_KEY:-}
+      - IBM_GRANITE_PROJECT_ID=${IBM_GRANITE_PROJECT_ID:-}
     ports:
       - "8000:8000"
     volumes:
@@ -84,13 +89,17 @@ services:
     restart: always
     command: celery -A app.workers.tasks.celery_app worker --loglevel=info --concurrency=2
     environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/rag_db
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:-password}@db:5432/rag_db
       - REDIS_URL=redis://redis:6379/0
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
-      - JWT_SECRET=supersecretjwtkeyforragplatform2026
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env (see README)}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ragplatform.com}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - IBM_GRANITE_API_KEY=${IBM_GRANITE_API_KEY:-}
+      - IBM_GRANITE_PROJECT_ID=${IBM_GRANITE_PROJECT_ID:-}
     volumes:
       - ./backend:/workspace
     depends_on:
@@ -113,7 +122,7 @@ services:
       - ./frontend:/workspace
       - /workspace/node_modules
     environment:
-      - REACT_APP_API_URL=/api
+      - VITE_API_URL=/api/v1
     depends_on:
       - web
 

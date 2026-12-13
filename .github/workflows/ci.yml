@@ -25,7 +25,20 @@ jobs:
 
       - name: Syntax Compilation Test
         run: |
-          python -m py_compile backend/app/main.py
+          python -m compileall -q backend/app
+
+      - name: Static Analysis (undefined names, unused imports)
+        run: |
+          pip install pyflakes
+          python -m pyflakes backend/app
+
+      - name: Import Smoke Test
+        env:
+          JWT_SECRET: ci-only-secret
+          UPLOAD_DIR: ${{ runner.temp }}/uploads
+        run: |
+          cd backend
+          python -c "import app.main; import app.workers.tasks"
 
   frontend-validation:
     runs-on: ubuntu-latest
@@ -35,12 +48,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 18
+          node-version: 22
 
       - name: Install Frontend dependencies
         run: |
           cd frontend
-          npm install
+          npm ci
 
       - name: Build Frontend Compilation
         run: |
