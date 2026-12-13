@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
-import { Shield, Users, FileText, ListOrdered, AlertCircle, RefreshCw } from 'lucide-react';
+import { Users, FileText, ListOrdered, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Admin() {
   const [users, setUsers] = useState<any[]>([]);
@@ -43,70 +43,69 @@ export default function Admin() {
     }
   };
 
+  const docStatusTag = (status: string) =>
+    status === 'completed' ? 'tag-success' : status === 'failed' ? 'tag-danger' : 'tag-warning';
+  const docStatusLabel = (status: string) =>
+    status === 'completed' ? 'Ready' : status === 'failed' ? 'Failed' : 'Processing';
+
+  const SectionHeader = ({ icon: Icon, title, count }: { icon: any; title: string; count: number }) => (
+    <div className="flex items-center gap-2 px-6 h-14 border-b border-hairline">
+      <Icon className="w-4 h-4 text-ink-mute" strokeWidth={1.75} />
+      <h3 className="heading-sm text-ink">{title}</h3>
+      <span className="num micro text-ink-mute">({count})</span>
+    </div>
+  );
+
   return (
-    <div className="space-y-8 p-6 max-w-6xl mx-auto">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto px-8 py-10 space-y-8">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Shield className="w-6 h-6 text-blue-500" />
-            Administration Center
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Manage global system settings, user credentials, document registries, and operations auditing.</p>
+          <h1 className="display-lg text-ink">Admin</h1>
+          <p className="text-ink-mute mt-2">Users, documents and the audit trail across the whole platform.</p>
         </div>
-        <button 
-          onClick={fetchAdminData}
-          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm"
-        >
+        <button onClick={fetchAdminData} className="btn-secondary shrink-0">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
         </button>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-500/15 border border-red-500/30 rounded-xl flex items-start gap-3 text-red-400 text-sm">
-          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+        <div className="alert-danger" role="alert">
+          <AlertCircle className="w-4 h-4 mt-px shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Main Grid Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* User Account Registry */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-500" />
-            User Registry
-          </h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
+        {/* Users */}
+        <div className="card overflow-hidden">
+          <SectionHeader icon={Users} title="Users" count={users.length} />
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="table">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold">
-                  <th className="py-3 px-2">Name</th>
-                  <th className="py-3 px-2">Email</th>
-                  <th className="py-3 px-2">Role</th>
-                  <th className="py-3 px-2 text-right">Actions</th>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th className="text-right"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50 text-slate-700 dark:text-slate-300">
+              <tbody>
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td className="py-3 px-2 font-medium">{u.full_name}</td>
-                    <td className="py-3 px-2 truncate max-w-[120px]">{u.email}</td>
-                    <td className="py-3 px-2">
-                      <span className={`px-2 py-0.5 rounded font-semibold text-[10px] uppercase ${
-                        u.role === 'admin' ? 'bg-purple-500/10 text-purple-500' : 'bg-slate-500/10 text-slate-500'
-                      }`}>
-                        {u.role}
-                      </span>
+                    <td className="!text-ink font-normal whitespace-nowrap">{u.full_name}</td>
+                    <td className="truncate max-w-[160px]" title={u.email}>{u.email}</td>
+                    <td>
+                      <span className={u.role === 'admin' ? 'tag-soft capitalize' : 'tag-neutral capitalize'}>{u.role}</span>
                     </td>
-                    <td className="py-3 px-2 text-right">
+                    <td className="text-right whitespace-nowrap">
                       <button
                         onClick={() => handleRoleToggle(u.id, u.role)}
-                        className="text-blue-500 hover:text-blue-600 font-semibold"
+                        className="text-primary-text hover:underline text-[13px] font-normal"
                       >
-                        Toggle Role
+                        {u.role === 'admin' ? 'Make user' : 'Make admin'}
                       </button>
                     </td>
                   </tr>
@@ -116,40 +115,26 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Global Files Registry */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-indigo-500" />
-            Global Documents Registry
-          </h3>
-
+        {/* Documents */}
+        <div className="card overflow-hidden">
+          <SectionHeader icon={FileText} title="All documents" count={documents.length} />
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="table">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold">
-                  <th className="py-3 px-2">File Name</th>
-                  <th className="py-3 px-2">Type</th>
-                  <th className="py-3 px-2">Status</th>
-                  <th className="py-3 px-2">Version</th>
+                <tr>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th className="text-right">Version</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50 text-slate-700 dark:text-slate-300">
+              <tbody>
                 {documents.map((doc) => (
                   <tr key={doc.id}>
-                    <td className="py-3 px-2 font-medium truncate max-w-[150px]">{doc.name}</td>
-                    <td className="py-3 px-2 uppercase">{doc.file_type}</td>
-                    <td className="py-3 px-2">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                        doc.status === 'completed' 
-                          ? 'bg-emerald-500/10 text-emerald-500' 
-                          : doc.status === 'failed' 
-                          ? 'bg-red-500/10 text-red-500' 
-                          : 'bg-amber-500/10 text-amber-500'
-                      }`}>
-                        {doc.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-2 font-bold text-slate-400">v{doc.latest_version}</td>
+                    <td className="!text-ink font-normal truncate max-w-[180px]" title={doc.name}>{doc.name}</td>
+                    <td className="uppercase micro">{doc.file_type}</td>
+                    <td><span className={docStatusTag(doc.status)}>{docStatusLabel(doc.status)}</span></td>
+                    <td className="text-right num">v{doc.latest_version}</td>
                   </tr>
                 ))}
               </tbody>
@@ -159,40 +144,30 @@ export default function Admin() {
 
       </div>
 
-      {/* Historical Operations Audit Trail */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-        <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
-          <ListOrdered className="w-4 h-4 text-purple-500" />
-          Operations Audit Trail
-        </h3>
-
-        <div className="overflow-x-auto max-h-96">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold sticky top-0 bg-white dark:bg-slate-900">
-                <th className="py-3 px-2">Time</th>
-                <th className="py-3 px-2">User ID</th>
-                <th className="py-3 px-2">Event</th>
-                <th className="py-3 px-2">Latency</th>
-                <th className="py-3 px-2">Tokens</th>
-                <th className="py-3 px-2">Details</th>
+      {/* Audit trail */}
+      <div className="card overflow-hidden">
+        <SectionHeader icon={ListOrdered} title="Audit trail" count={auditLogs.length} />
+        <div className="overflow-auto max-h-96">
+          <table className="table">
+            <thead className="sticky top-0 bg-canvas">
+              <tr>
+                <th>Time</th>
+                <th>Event</th>
+                <th>User</th>
+                <th className="text-right">Latency</th>
+                <th className="text-right">Tokens</th>
+                <th>Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50 text-slate-600 dark:text-slate-400">
+            <tbody>
               {auditLogs.map((log) => (
                 <tr key={log.id}>
-                  <td className="py-3 px-2 text-slate-400 whitespace-nowrap">
-                    {new Date(log.timestamp).toLocaleString()}
-                  </td>
-                  <td className="py-3 px-2 truncate max-w-[100px]">{log.user_id}</td>
-                  <td className="py-3 px-2">
-                    <span className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded font-semibold">
-                      {log.event_type}
-                    </span>
-                  </td>
-                  <td className="py-3 px-2">{log.latency_ms ? `${log.latency_ms}ms` : '-'}</td>
-                  <td className="py-3 px-2 font-semibold text-slate-500">{log.token_count || '-'}</td>
-                  <td className="py-3 px-2 truncate max-w-[180px] font-mono text-[10px] text-slate-400">
+                  <td className="num whitespace-nowrap">{new Date(log.timestamp).toLocaleString()}</td>
+                  <td><span className="tag-neutral">{log.event_type}</span></td>
+                  <td className="font-mono text-[12px] truncate max-w-[110px]" title={log.user_id}>{log.user_id}</td>
+                  <td className="num text-right whitespace-nowrap">{log.latency_ms ? `${log.latency_ms.toLocaleString()} ms` : '–'}</td>
+                  <td className="num text-right">{log.token_count ? log.token_count.toLocaleString() : '–'}</td>
+                  <td className="font-mono text-[12px] text-ink-mute truncate max-w-[240px]" title={JSON.stringify(log.metadata)}>
                     {JSON.stringify(log.metadata)}
                   </td>
                 </tr>

@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
 import { 
-  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, 
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
-import { Database, UserCheck, Activity, Key, Smile, AlertCircle, RefreshCw } from 'lucide-react';
+import { Database, UserCheck, Activity, Key, Smile, AlertCircle, RefreshCw, Timer } from 'lucide-react';
 
-export default function Analytics() {
+export default function Analytics({ dark = false }: { dark?: boolean }) {
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -30,16 +30,16 @@ export default function Analytics() {
   if (loading && !data) {
     return (
       <div className="h-[50vh] flex items-center justify-center">
-        <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
+        <RefreshCw className="w-6 h-6 text-primary-text animate-spin" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6 max-w-4xl mx-auto">
-        <div className="p-4 bg-red-500/15 border border-red-500/30 rounded-xl flex items-start gap-3 text-red-400 text-sm">
-          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+      <div className="max-w-6xl mx-auto px-8 py-10">
+        <div className="alert-danger" role="alert">
+          <AlertCircle className="w-4 h-4 mt-px shrink-0" />
           <span>{error}</span>
         </div>
       </div>
@@ -48,123 +48,129 @@ export default function Analytics() {
 
   if (!data) return null;
 
+  // Chart colors (Recharts needs concrete values rather than CSS variables)
+  const c = dark
+    ? { primary: '#8f86ff', axis: '#93a4bb', grid: '#1f3651', tipBg: '#0f2238', tipBorder: '#1f3651', tipText: '#f6f9fc', positive: '#8f86ff', negative: '#ff4f86' }
+    : { primary: '#533afd', axis: '#61718a', grid: '#e3e8ee', tipBg: '#ffffff', tipBorder: '#e3e8ee', tipText: '#0d253d', positive: '#533afd', negative: '#ea2261' };
+
+  const tooltipStyle = {
+    backgroundColor: c.tipBg,
+    border: `1px solid ${c.tipBorder}`,
+    color: c.tipText,
+    borderRadius: 8,
+    boxShadow: '0 8px 24px rgba(0,55,112,0.08)',
+    fontSize: 13,
+    fontFeatureSettings: '"tnum"',
+  };
+
   const cardStats = [
-    { label: 'Total Users', value: data.total_users, icon: UserCheck, color: 'text-blue-500 bg-blue-500/10' },
-    { label: 'Total Documents', value: data.total_documents, icon: Database, color: 'text-indigo-500 bg-indigo-500/10' },
-    { label: 'Total User Queries', value: data.total_queries, icon: Activity, color: 'text-purple-500 bg-purple-500/10' },
-    { label: 'Daily Active Users (DAU)', value: data.daily_active_users, icon: Smile, color: 'text-emerald-500 bg-emerald-500/10' },
-    { label: 'Avg Latency', value: `${(data.avg_latency_ms / 1000).toFixed(2)}s`, icon: Activity, color: 'text-amber-500 bg-amber-500/10' },
-    { label: 'Total Tokens Used', value: data.total_tokens_consumed.toLocaleString(), icon: Key, color: 'text-pink-500 bg-pink-500/10' }
+    { label: 'Users', value: data.total_users.toLocaleString(), icon: UserCheck },
+    { label: 'Documents', value: data.total_documents.toLocaleString(), icon: Database },
+    { label: 'Queries', value: data.total_queries.toLocaleString(), icon: Activity },
+    { label: 'Daily active users', value: data.daily_active_users.toLocaleString(), icon: Smile },
+    { label: 'Average latency', value: `${(data.avg_latency_ms / 1000).toFixed(2)}s`, icon: Timer },
+    { label: 'Tokens used', value: data.total_tokens_consumed.toLocaleString(), icon: Key },
   ];
 
-  // Feedback Pie Chart Mapping
   const feedbackData = [
-    { name: 'Positive Feedback', value: data.feedback_summary.positive, color: '#10b981' },
-    { name: 'Negative Feedback', value: data.feedback_summary.negative, color: '#ef4444' }
+    { name: 'Helpful', value: data.feedback_summary.positive, color: c.positive },
+    { name: 'Not helpful', value: data.feedback_summary.negative, color: c.negative }
   ].filter(f => f.value > 0);
 
-  // Daily Query Activity mapping
   const chartData = data.activity_chart || [];
+  // "2026-12-13" -> "Dec 13" (parsed as a local date, not UTC)
+  const shortDay = (day: string) =>
+    new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
   return (
-    <div className="space-y-8 p-6 max-w-6xl mx-auto">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto px-8 py-10 space-y-8">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Telemetry & Performance Insights</h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Real-time metrics auditing response latencies, user interactions, and LLM token usage.</p>
+          <h1 className="display-lg text-ink">Telemetry</h1>
+          <p className="text-ink-mute mt-2">Usage, latency and token consumption across the platform.</p>
         </div>
-        <button 
-          onClick={fetchAnalytics}
-          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm"
-        >
+        <button onClick={fetchAnalytics} className="btn-secondary shrink-0">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
         </button>
       </div>
 
-      {/* Numerical Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {cardStats.map((stat, idx) => (
-          <div key={idx} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex items-center justify-between shadow-sm">
-            <div>
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">{stat.label}</span>
-              <span className="text-2xl font-bold text-slate-800 dark:text-slate-100">{stat.value}</span>
+      {/* KPI tiles */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {cardStats.map((stat) => (
+          <div key={stat.label} className="card card-pad">
+            <div className="flex items-center gap-2 text-ink-mute">
+              <stat.icon className="w-4 h-4" strokeWidth={1.75} />
+              <span className="caption">{stat.label}</span>
             </div>
-            <div className={`p-3.5 rounded-xl ${stat.color}`}>
-              <stat.icon className="w-5 h-5" />
+            <div className="num text-[32px] font-light leading-[1.1] tracking-[-0.64px] text-ink mt-3">
+              {stat.value}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Visual Chart Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Daily Query Activity Area Chart */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-4">Query Activity Trend</h3>
-          
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <div className="lg:col-span-2 card card-pad flex flex-col">
+          <h3 className="heading-sm text-ink">Activity</h3>
+          <p className="micro text-ink-mute mb-4">Events per day, last 7 days</p>
+
           {chartData.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm py-12">No event records found.</div>
+            <div className="flex-1 flex items-center justify-center text-ink-mute py-12">No activity recorded yet.</div>
           ) : (
-            <div className="h-72 w-full text-xs">
+            <div className="h-72 w-full num text-[12px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorEvents" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                      <stop offset="0%" stopColor={c.primary} stopOpacity={0.18} />
+                      <stop offset="100%" stopColor={c.primary} stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="day" stroke="#64748b" />
-                  <YAxis stroke="#64748b" />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'rgba(15, 23, 42, 0.95)', 
-                      borderColor: '#334155',
-                      color: '#f8fafc',
-                      borderRadius: '8px'
-                    }} 
-                  />
-                  <Area type="monotone" dataKey="events" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorEvents)" />
+                  <CartesianGrid stroke={c.grid} vertical={false} />
+                  <XAxis dataKey="day" tickFormatter={shortDay} stroke={c.axis} tickLine={false} axisLine={{ stroke: c.grid }} tickMargin={8} />
+                  <YAxis stroke={c.axis} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => shortDay(String(d))} cursor={{ stroke: c.grid }} />
+                  <Area type="monotone" dataKey="events" name="Events" stroke={c.primary} strokeWidth={2} fill="url(#colorEvents)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        {/* Feedback Ratio Pie Chart */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-4">Response Ratings Summary</h3>
-          
+        <div className="card card-pad flex flex-col">
+          <h3 className="heading-sm text-ink">Answer ratings</h3>
+          <p className="micro text-ink-mute mb-4">
+            <span className="num">{data.feedback_summary.total.toLocaleString()}</span> ratings in total
+          </p>
+
           {feedbackData.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm py-12">No rating reviews received yet.</div>
+            <div className="flex-1 flex items-center justify-center text-ink-mute py-12">No ratings yet.</div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center">
-              <div className="h-56 w-full text-xs">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={feedbackData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {feedbackData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend verticalAlign="bottom" height={36} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="text-center mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Total Ratings: <span className="font-semibold text-slate-800 dark:text-slate-200">{data.feedback_summary.total}</span>
-              </div>
+            <div className="h-60 w-full num text-[13px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={feedbackData}
+                    cx="50%"
+                    cy="45%"
+                    innerRadius={58}
+                    outerRadius={80}
+                    paddingAngle={3}
+                    stroke="none"
+                    dataKey="value"
+                  >
+                    {feedbackData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: c.tipText }} />
+                  <Legend verticalAlign="bottom" height={28} iconType="circle" iconSize={8} />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
           )}
         </div>
