@@ -1,10 +1,28 @@
-# Multilingual Document Intelligence & RAG Platform
+<div align="center">
 
-Upload company documents (PDF, Word, scanned files) and ask questions about them in **English, Hindi or Punjabi**. Answers are grounded in your files, cite the exact pages they came from, and stream in as they are written.
+# Multilingual Document Intelligence Platform
 
-**[Try the live demo →](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/)** No sign-up: the login is pre-filled. The demo is the real React frontend running on sample data in your browser; the full stack below runs with Docker Compose.
+**Ask questions about your company documents in English, Hindi or Punjabi, and get answers with page-level citations.**
+
+[![CI](https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform/actions/workflows/ci.yml)
+[![Demo](https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform/actions/workflows/pages.yml/badge.svg)](https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform/actions/workflows/pages.yml)
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)
+
+[**Live demo**](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Benchmark](#benchmark)
+
+</div>
 
 ![Chat with cited sources](docs/screenshots/chat.png)
+
+## Overview
+
+A retrieval-augmented generation (RAG) platform for internal documents. Users upload PDFs, Word files, text files and scanned documents. Background workers extract the text (with OCR for scans), split it into chunks, embed it and index it. Questions are answered from those documents only, with links to the exact excerpts used, in the language the question was asked in.
+
+The [live demo](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/) runs the real React frontend against an in-browser mock API with sample data, so it needs no backend. Press **Sign in** (the form is pre-filled) and try one of the suggested questions. The full stack runs locally with Docker Compose.
 
 | Documents and versioning | Telemetry dashboard |
 | --- | --- |
@@ -12,40 +30,32 @@ Upload company documents (PDF, Word, scanned files) and ask questions about them
 | **Admin: users, roles and audit log** | **Dark mode** |
 | ![Admin](docs/screenshots/admin.png) | ![Dark mode](docs/screenshots/chat-dark.png) |
 
-<p align="center"><img src="docs/screenshots/mobile.png" width="300" alt="Mobile layout"></p>
+## Features
 
-### What it does
+**Retrieval and answers**
+- **Multilingual questions.** Detects Hindi and Punjabi, translates the query to English for retrieval, and answers in the original language.
+- **Hybrid search.** Dense vectors (`BAAI/bge-m3` in ChromaDB) and BM25 keyword scores, fused with Reciprocal Rank Fusion.
+- **Cross-encoder reranking.** `BAAI/bge-reranker-large` reorders the candidates, and only the best 3–5 chunks go into the prompt.
+- **Query expansion.** The LLM writes alternative phrasings to improve recall on the non-streaming endpoint.
+- **Cited, streamed answers.** Tokens stream over Server-Sent Events, and every answer links to the page excerpts it used.
+- **Several LLM providers.** Google Gemini, OpenAI or IBM watsonx Granite, chosen per question, each with its own configurable model.
+- **Per-user semantic cache.** Similar repeat questions are answered from a vector cache without calling the LLM. Entries are scoped to each user and expire after 24 hours.
 
-- **Multilingual questions.** Detects Hindi and Punjabi, translates the query for retrieval, and answers in the language you asked in.
-- **Hybrid retrieval.** Dense vectors (`BAAI/bge-m3` in ChromaDB) and BM25 keyword search, fused with Reciprocal Rank Fusion, then reranked by a cross-encoder.
-- **Cited answers.** Every answer links to the page excerpts it used.
-- **Background ingestion.** Celery workers parse PDF, DOCX and TXT (with OCR for scans), chunk, embed and index them. Re-uploading a file creates a new version and replaces the old vectors.
-- **Several LLM providers.** Google Gemini, OpenAI or IBM Granite, chosen per question; answers stream over Server-Sent Events.
-- **Per-user semantic cache.** Similar repeat questions are answered from a vector cache, scoped to each user.
-- **Admin and telemetry.** Role-based access, audit log, token and latency metrics, thumbs up/down feedback, Prometheus metrics.
+**Documents**
+- PDF, DOCX and TXT up to 15 MB. Scanned PDF pages fall back to Tesseract OCR.
+- Asynchronous ingestion with Celery and Redis, so the API stays responsive during parsing and embedding.
+- Versioning: re-uploading a file creates a new version and replaces the old version's chunks and vectors.
+- SHA-256 hashes detect duplicate uploads.
 
-### Tech stack
+**Platform**
+- JWT authentication with role-based access (user and admin).
+- Admin console: users and roles, all documents, and an audit log.
+- Telemetry: queries, latency, token usage, daily activity and answer ratings (thumbs up or down with comments).
+- On-demand LLM-as-a-judge scoring of an answer's faithfulness and relevancy.
+- Prometheus metrics at `/metrics`. Structured logging and centralised error handling in middleware.
+- Responsive UI with light and dark themes, built on a documented design system ([`frontend/DESIGN.md`](frontend/DESIGN.md)).
 
-**Backend:** Python, FastAPI, SQLAlchemy 2, PostgreSQL, Redis, Celery, ChromaDB, sentence-transformers, JWT auth
-**Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Recharts
-**Infrastructure:** Docker Compose, NGINX, GitHub Actions (CI and the GitHub Pages demo)
-
-### Run it yourself
-
-```bash
-git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.git
-cd Enterprise-Multilingual-RAG-Platform
-```
-
-Then follow [Installation & Getting Started](#4-installation--getting-started). To measure retrieval quality, latency and the cache on your own machine, see the [benchmark](backend/benchmark/README.md). To run only the demo frontend locally:
-
-```bash
-cd frontend && npm install && VITE_DEMO_MODE=true npm run dev
-```
-
----
-
-## 1. System Architecture
+## Architecture
 
 ```mermaid
 graph TD
@@ -73,20 +83,149 @@ graph TD
     Celery -->|Local Inference| SentenceTransformers
 ```
 
-- **Clean Architecture Layers:**
-  - `app/api/`: Routing endpoints with validation and RBAC.
-  - `app/services/`: Pure business logic (document parsing, embedding, retrieval, RAG, cache).
-  - `app/repositories/`: Repository Pattern isolating PostgreSQL data operations.
-  - `app/models/`: SQLAlchemy schema mapping models.
-  - `app/schemas/`: Pydantic input/output schemas.
-  - `app/vector_store/`: Abstract swappable interface for vector databases.
-  - `app/workers/`: Celery task configurations.
+**Question flow** (`POST /api/v1/chat/sessions/{id}/message`, or `/message/stream` for streaming):
 
----
+1. Look up the question in the user's semantic cache. On a hit, return the cached answer.
+2. Detect the language. Hindi and Punjabi queries are translated to English for retrieval.
+3. Expand the query into alternative phrasings (non-streaming endpoint only).
+4. Retrieve 7 candidates per query with hybrid search: dense vectors plus BM25, fused with RRF.
+5. Rerank with the cross-encoder and keep the top 5 (top 3 when streaming).
+6. Generate the answer from that context with the chosen LLM, in the question's language.
+7. Store the answer in the cache, save the message with its sources, and log latency and tokens.
 
-## 2. Relational Database Schema
+**Ingestion flow:** upload → stored on a shared volume → Celery task → text extraction (OCR fallback) → sentence-aware chunking → embeddings → ChromaDB + PostgreSQL → document marked ready.
 
-The database uses PostgreSQL mapped via SQLAlchemy 2.0:
+### Project structure
+
+```
+backend/
+  app/
+    api/v1/          REST endpoints: auth, documents, chat, analytics, admin
+    core/            settings, database, security, logging, middleware
+    models/          SQLAlchemy models
+    schemas/         Pydantic request and response models
+    repositories/    data access (repository pattern)
+    services/        document processing, embeddings, LLM providers, RAG engine, cache
+    retriever/       hybrid dense + BM25 retrieval with RRF
+    reranker/        cross-encoder reranking
+    vector_store/    vector store interface and ChromaDB implementation
+    evaluation/      LLM-as-a-judge evaluator
+    workers/         Celery ingestion tasks
+  benchmark/         corpus, 50 questions and the benchmark script
+frontend/
+  src/components/    Chat, Documents, Telemetry, Admin, Auth
+  src/demo/          in-browser mock API and sample data for the demo build
+docs/screenshots/    images used in this README
+```
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| API | Python 3.10, FastAPI, Pydantic v2, SQLAlchemy 2, JWT (python-jose), bcrypt |
+| Retrieval | ChromaDB, sentence-transformers (`bge-m3`, `bge-reranker-large`), rank-bm25, langdetect |
+| LLMs | Google Gemini, OpenAI, IBM watsonx Granite |
+| Ingestion | Celery, Redis, PyMuPDF, python-docx, Tesseract OCR |
+| Data | PostgreSQL 15, Redis 7, ChromaDB 0.5 |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, Recharts |
+| Operations | Docker Compose, NGINX, Prometheus metrics, GitHub Actions, GitHub Pages |
+
+## Quick start
+
+**Prerequisites:** Docker with Docker Compose, about 8 GB of free RAM for the embedding and reranker models, and an API key for at least one LLM provider.
+
+```bash
+git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.git
+cd Enterprise-Multilingual-RAG-Platform
+```
+
+Create a `.env` file in the project root:
+
+```env
+JWT_SECRET=a_long_random_secret          # required, e.g. openssl rand -hex 32
+ADMIN_PASSWORD=choose_an_admin_password
+POSTGRES_PASSWORD=choose_a_db_password
+GEMINI_API_KEY=your_gemini_key           # and/or OPENAI_API_KEY, IBM_GRANITE_API_KEY + IBM_GRANITE_PROJECT_ID
+```
+
+Start everything:
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+| --- | --- |
+| Web app | http://localhost/ |
+| API docs (Swagger) | http://localhost/docs |
+| Prometheus metrics | http://localhost/metrics |
+
+Sign in as `admin@ragplatform.com` with your `ADMIN_PASSWORD`. If you didn't set one, a random password is generated on first start and printed in the `web` container logs. The first upload downloads the embedding model, so it takes a few minutes.
+
+**Frontend only, with sample data** (no backend needed):
+
+```bash
+cd frontend && npm install && VITE_DEMO_MODE=true npm run dev
+```
+
+### Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | none, required | Signs access tokens |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@ragplatform.com` / random | Admin account created on first start |
+| `POSTGRES_PASSWORD` | `password` | Database password |
+| `DEFAULT_LLM_PROVIDER` | `gemini` | `gemini`, `openai` or `granite` |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Model used for Gemini |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Model used for OpenAI |
+| `GRANITE_MODEL` | `ibm/granite-3-8b-instruct` | Model used for watsonx Granite |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY` | none | Provider keys |
+| `IBM_GRANITE_API_KEY`, `IBM_GRANITE_PROJECT_ID` | none | watsonx credentials |
+
+Providers retire models over time. If generation fails with a model error, set the model variables to a current model name.
+
+## API
+
+All endpoints are under `/api/v1` and documented interactively at `/docs`.
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login` |
+| Documents | `POST /documents/upload`, `GET /documents/`, `GET /documents/{id}/versions`, `DELETE /documents/{id}` |
+| Chat | `POST /chat/sessions`, `GET /chat/sessions`, `GET /chat/sessions/{id}/messages`, `POST /chat/sessions/{id}/message`, `POST /chat/sessions/{id}/message/stream` (SSE), `DELETE /chat/sessions/{id}`, `POST /chat/messages/{id}/feedback` |
+| Analytics | `GET /analytics/dashboard` (admin), `POST /analytics/messages/{id}/evaluate` (message owner or admin) |
+| Admin | `GET /admin/users`, `PUT /admin/users/{id}/role`, `GET /admin/documents`, `GET /admin/audit-logs` |
+
+## Benchmark
+
+[`backend/benchmark`](backend/benchmark/README.md) measures the real pipeline on four sample documents and 50 questions (40 English, 5 Hindi, 5 Punjabi) with known answers:
+
+- **Retrieval:** hit@k and MRR for dense-only, hybrid and hybrid + reranker search; prompt size with 7 chunks against the top 5 or top 3; latency of each step.
+- **End to end:** latency with and without the semantic cache, cache hit rate on repeats and paraphrases, wrong cache hits on look-alike questions, and whether answers contain the expected fact in the right language.
+
+```bash
+docker compose exec web python -m benchmark.run              # retrieval only, no API key needed
+docker compose exec web python -m benchmark.run --mode all   # full benchmark, uses your LLM key
+```
+
+Reports are saved to `backend/benchmark/results/` as Markdown and JSON.
+
+## Design decisions
+
+**Celery and Redis for ingestion.** Parsing, OCR and embedding are slow, CPU-heavy jobs. Running them in background workers keeps the API responsive, and the workers can scale separately.
+
+**Reciprocal Rank Fusion.** Cosine similarity lies in [0, 1] and BM25 scores are unbounded, so adding the raw scores needs constant tuning. RRF combines the *ranks* instead (weighted `1 / (60 + rank)`), which is robust without calibration.
+
+**Reranking before generation.** A cross-encoder reads the question and each chunk together, so it judges relevance better than either retriever on its own. Passing only the best few chunks keeps prompts short.
+
+**Server-Sent Events.** Answers stream one way, from server to client. SSE runs over plain HTTP, works through proxies and load balancers, and avoids WebSocket connection state.
+
+**Per-user semantic cache.** The cache key includes the user, so one user can never be served an answer built from another user's documents.
+
+**Swappable vector store.** Vector operations go through a `BaseVectorStore` interface, so ChromaDB can be replaced by Qdrant, Pinecone or Milvus with a new subclass.
+
+<details>
+<summary><b>Database schema</b></summary>
 
 ### `users`
 - `id` (UUID, Primary Key)
@@ -161,90 +300,23 @@ The database uses PostgreSQL mapped via SQLAlchemy 2.0:
 - `metadata_json` (JSONB)
 - `timestamp` (DateTime)
 
----
+</details>
 
-## 3. Advanced RAG Mechanics
+## Continuous integration
 
-### Swappable Vector Database
-All vector database actions are bound to the `BaseVectorStore` interface class (`app/vector_store/base.py`). ChromaDB is current base wrapper, but it can be swapped to Qdrant, Pinecone, or Milvus by subclassing `BaseVectorStore` and injecting the alternative singleton into the application dependency container.
+- **CI** (`.github/workflows/ci.yml`): compiles and lints the backend with pyflakes, runs an import smoke test, builds the frontend, and builds both Docker images.
+- **Demo** (`.github/workflows/pages.yml`): builds the frontend in demo mode and publishes it to GitHub Pages on every push to `main`.
 
-### Hybrid Retrieval & Reciprocal Rank Fusion (RRF)
-To balance keyword relevance with contextual meaning:
-1. **Dense Query Search:** Generates query vectors using HuggingFace's `BAAI/bge-m3` embedding model, querying ChromaDB to fetch candidate chunks.
-2. **Sparse BM25 Search:** Fetches text corpuses from the PostgreSQL candidate subset (or the entire user document context), tokenizes them, runs BM25 matching, and scores candidates.
-3. **Fusing:** Combines scores via Reciprocal Rank Fusion (RRF) to eliminate score range scaling problems:
-   $$RRF\_Score = w_{dense} \cdot \frac{1}{60 + Rank_{dense}} + (1 - w_{dense}) \cdot \frac{1}{60 + Rank_{sparse}}$$
+## Production notes
 
-### Cross-Encoder Reranking
-Retrieved chunks are concatenated with the query and passed to a cross-encoder model (`BAAI/bge-reranker-large`). The model produces a relevance score, and candidate chunks are reordered, returning only the top-N results to minimize context size.
+The Compose file is set up for development: the frontend runs the Vite dev server, and the source code is mounted into the containers. Before a production deployment:
 
-### Multilingual Support & Translation Flow
-- **Language Detection:** Recognizes incoming query languages (English, Hindi, Punjabi) via `langdetect`.
-- **Query Translation:** Translates non-English queries to English using a fast LLM call for vector retrieval.
-- **Answer Synthesis:** Instructs the generator LLM to answer in the user's original language, using the retrieved contexts.
+- build static frontend assets and serve them from NGINX
+- terminate HTTPS and restrict CORS
+- keep PostgreSQL, Redis and ChromaDB off public ports and set a Redis password
+- add database migrations (for example with Alembic)
+- move uploads to object storage shared by the API and the workers
 
-### Semantic Caching
-Queries are embedded and looked up in a separate ChromaDB collection `semantic_cache`. If a cached query is found with a cosine similarity at or above the threshold ($\geq 0.85$) and has not expired (via PostgreSQL TTL), the response is returned instantly without hitting the LLMs.
+## Author
 
----
-
-## 4. Installation & Getting Started
-
-### Prerequisites
-- Docker & Docker Compose
-- API Keys for OpenAI, Google Gemini, or IBM Watsonx
-
-### Local Deployment with Docker Compose
-1. Clone the repository and navigate to the directory:
-   ```bash
-   git clone https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform.git
-   cd Enterprise-Multilingual-RAG-Platform
-   ```
-2. Create a `.env` file in the root (`JWT_SECRET` is required, e.g. from `openssl rand -hex 32`):
-   ```env
-   JWT_SECRET=a_long_random_secret
-   ADMIN_PASSWORD=choose_an_admin_password
-   POSTGRES_PASSWORD=choose_a_db_password
-   OPENAI_API_KEY=your_openai_key
-   GEMINI_API_KEY=your_gemini_key
-   IBM_GRANITE_API_KEY=your_watsonx_api_key
-   IBM_GRANITE_PROJECT_ID=your_watsonx_project_id
-   # Optional: which provider to use by default, and the model for each one.
-   # Providers retire models, so check their model lists if calls fail.
-   DEFAULT_LLM_PROVIDER=gemini
-   GEMINI_MODEL=gemini-2.5-flash-lite
-   OPENAI_MODEL=gpt-4o-mini
-   GRANITE_MODEL=ibm/granite-3-8b-instruct
-   ```
-3. Run the orchestration containers:
-   ```bash
-   docker-compose up --build
-   ```
-4. Access the services:
-   - **Frontend App:** `http://localhost/` (Routed via NGINX proxy to React on port 3000)
-   - **FastAPI API Docs (Swagger UI):** `http://localhost/docs`
-   - **Prometheus Metrics:** `http://localhost/metrics`
-   - **Admin Login:**
-     - **Email:** `admin@ragplatform.com` (override with `ADMIN_EMAIL`)
-     - **Password:** the `ADMIN_PASSWORD` from your `.env`. If you left it unset, a random password is generated on first startup and printed in the `web` container logs.
-
----
-
-## 5. System Design Interview Explanation
-
-### Why Celery + Redis?
-Large file parsing, OCR generation, and vector indexing are high-latency CPU operations. Running them synchronously in a FastAPI thread pools block requests and crash the application. Offloading these tasks to Celery background workers with Redis ensures that the web server remains responsive.
-
-### Why Reciprocal Rank Fusion (RRF)?
-Different search models yield scores in incompatible ranges (e.g. Cosine Similarity is $[0, 1]$, while BM25 is $[0, \infty)$). Directly scaling or summing these raw scores is fragile and requires constant tuning. RRF uses the *rank* (position) of the chunks in each retrieval list, making the fusion score robust and parameter-free.
-
-### Why Server-Sent Events (SSE) over WebSockets?
-WebSockets are bi-directional and require stateful protocol upgrades, which adds complexity and makes scaling (e.g. behind load balancers) harder. Since RAG chats only require standard JSON requests and one-way streaming responses, Server-Sent Events (SSE) provide a simpler, native, and highly reliable streaming solution.
-
----
-
-## 6. Highlights
-
-- **Hybrid retrieval with reranking.** Dense `BAAI/bge-m3` vectors and BM25 keyword scores are fused with Reciprocal Rank Fusion, then a cross-encoder (`BAAI/bge-reranker-large`) reranks the candidates so only the top 3–5 chunks go into the prompt.
-- **Per-user semantic cache.** Questions are embedded and matched against earlier ones in ChromaDB (cosine similarity ≥ 0.85, 24-hour TTL); a close enough match is answered without calling the LLM.
-- **Analytics and evaluation.** A dashboard shows token usage, latency and thumbs-up/down feedback, and an on-demand LLM-as-a-judge endpoint scores an answer's faithfulness and relevancy.
+**Yuvraj Sharma** · [GitHub](https://github.com/Yuvi-Sharma07)
