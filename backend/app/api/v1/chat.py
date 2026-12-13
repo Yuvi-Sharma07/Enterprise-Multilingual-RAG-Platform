@@ -3,14 +3,14 @@ import logging
 import json
 import time
 from datetime import datetime
-from typing import List, Optional
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db, SessionLocal
 from app.api.deps import require_user_or_admin
-from app.models.models import User, ChatSession, ChatMessage, Feedback
+from app.models.models import User, ChatSession, ChatMessage
 from app.repositories.chat import chat_session_repository, chat_message_repository
 from app.repositories.feedback import feedback_repository
 from app.schemas.schemas import (
@@ -122,14 +122,8 @@ def send_message(
         llm_provider=message_in.llm_provider,
         enable_expansion=True
     )
-    
-    # Retrieve the last AI message
-    ai_msg = db.query(ChatMessage).filter(
-        ChatMessage.session_id == session_id,
-        ChatMessage.sender == "ai"
-    ).order_by(ChatMessage.created_at.desc()).first()
-    
-    return ai_msg
+
+    return result["message"]
 
 
 @router.post("/sessions/{session_id}/message/stream")
@@ -148,6 +142,9 @@ def send_message_stream(
 
     provider = message_in.llm_provider or settings.DEFAULT_LLM_PROVIDER
     model = settings.DEFAULT_LLM_MODEL
+    # Capture plain values now: db.commit() below expires current_user, and the
+    # request-scoped session may already be closed while the stream is running.
+    user_id = current_user.id
     
     # Create user message immediately
     user_msg = ChatMessage(
@@ -173,7 +170,7 @@ def send_message_stream(
             # 2. Hybrid Retrieval
             chunks = hybrid_retriever.retrieve(
                 db=db_stream,
-                user_id=current_user.id,
+                user_id=user_id,
                 query=search_query,
                 k=7
             )
@@ -240,13 +237,13 @@ def send_message_stream(
             db_stream.add(ai_msg)
 
             # Update session timestamp
-            session_obj = db_stream.query(ChatSession).get(session_id)
+            session_obj = db_stream.get(ChatSession, session_id)
             if session_obj:
-                session_obj.updated_at = datetime.utcnow() # Wait, need datetime import
+                session_obj.updated_at = datetime.utcnow()
             
             # Log Analytics Event
             analytics_repository.create(db_stream, obj_in_data={
-                "user_id": current_user.id,
+                "user_id": user_id,
                 "event_type": "query",
                 "latency_ms": latency_ms,
                 "token_count": tokens_used,
@@ -284,7 +281,7 @@ def submit_feedback(
         
     # Verify session ownership
     session = chat_session_repository.get(db, id=msg.session_id)
-    if session.user_id != current_user.id:
+    if not session or session.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Unauthorized")
 
     # If feedback already exists, update it, otherwise create new

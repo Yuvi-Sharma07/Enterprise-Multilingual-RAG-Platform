@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, s
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
-from app.api.deps import get_current_user, require_user_or_admin
-from app.models.models import User, Document, DocumentVersion
-from app.repositories.document import document_repository, document_version_repository, document_chunk_repository
+from app.api.deps import require_user_or_admin
+from app.models.models import User, Document
+from app.repositories.document import document_repository, document_version_repository
 from app.schemas.schemas import DocumentOut, DocumentVersionOut
 from app.services.document_processing import document_processing_service
 from app.workers.tasks import process_document_task
@@ -17,7 +17,8 @@ from app.vector_store.chroma import vector_store
 router = APIRouter()
 logger = logging.getLogger("app.api.documents")
 
-UPLOAD_DIR = "/workspace/uploads"
+# Shared with the Celery worker (same volume in docker-compose)
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/workspace/uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.post("/upload", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
@@ -74,6 +75,7 @@ async def upload_document(
         logger.info(f"Filename collision on '{filename}'. Creating new document version...")
         new_version_num = existing_doc.latest_version + 1
         existing_doc.latest_version = new_version_num
+        existing_doc.file_hash = file_hash  # track the content of the latest version
         existing_doc.status = "processing"
         db.commit()
         db.refresh(existing_doc)
@@ -95,8 +97,7 @@ async def upload_document(
             "file_type": ext,
             "file_hash": file_hash,
             "latest_version": 1,
-            "status": "processing",
-            "description": description
+            "status": "processing"
         }
         document_record = document_repository.create(db, obj_in_data=doc_data)
         
