@@ -1,10 +1,10 @@
 import logging
 import hashlib
+import uuid
 from datetime import datetime, timedelta
-from typing import Optional, Tuple
+from typing import Any, Optional
 from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.database import SessionLocal
 from app.services.embedding import embedding_service
 from app.vector_store.chroma import vector_store
 from app.repositories.analytics import semantic_cache_repository
@@ -32,10 +32,18 @@ class SemanticCacheService:
                 logger.error(f"Failed to create/get semantic cache collection in Chroma: {str(e)}")
         return self._cache_collection
 
-    def _get_query_hash(self, text: str) -> str:
-        return hashlib.sha256(text.strip().lower().encode("utf-8")).hexdigest()
+    def _get_query_hash(self, user_id: Any, text: str) -> str:
+        # Scoped per user: answers are built from the user's private documents,
+        # so they must never be served to another user.
+        key = f"{user_id}:{text.strip().lower()}"
+        return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
-    def get(self, db: Session, query: str) -> Optional[str]:
+    @staticmethod
+    def _cache_id(q_hash: str) -> uuid.UUID:
+        # SemanticCache.id is a UUID column, so derive a deterministic UUID from the hash.
+        return uuid.uuid5(uuid.NAMESPACE_OID, q_hash)
+
+    def get(self, db: Session, user_id: Any, query: str) -> Optional[str]:
         """Looks up similar query responses in the semantic cache.
         
         Returns cached text if a highly similar query (> threshold) is found and has not expired.
@@ -50,7 +58,8 @@ class SemanticCacheService:
             # 2. Query Chroma for similar cached query
             results = self.cache_collection.query(
                 query_embeddings=[query_vector],
-                n_results=1
+                n_results=1,
+                where={"user_id": str(user_id)}
             )
             
             if not results or not results["ids"] or len(results["ids"][0]) == 0:
@@ -65,11 +74,10 @@ class SemanticCacheService:
                 return None
 
             cache_id = results["ids"][0][0]
-            metadata = results["metadatas"][0][0]
             cached_query = results["documents"][0][0]
             
             # 3. Double-check expiration from SQL database
-            sql_cache = semantic_cache_repository.get(db, id=cache_id)
+            sql_cache = semantic_cache_repository.get(db, id=uuid.UUID(cache_id))
             if not sql_cache:
                 return None
                 
@@ -86,14 +94,14 @@ class SemanticCacheService:
             logger.error(f"Error querying semantic cache: {str(e)}")
             return None
 
-    def set(self, db: Session, query: str, response: str) -> None:
+    def set(self, db: Session, user_id: Any, query: str, response: str) -> None:
         """Saves a new query and response pair into the cache."""
         if self.cache_collection is None:
             return
 
         try:
-            q_hash = self._get_query_hash(query)
-            cache_id = f"cache_{q_hash}"
+            q_hash = self._get_query_hash(user_id, query)
+            cache_id = self._cache_id(q_hash)
             
             # Expiration
             expires_at = datetime.utcnow() + timedelta(seconds=settings.SEMANTIC_CACHE_TTL)
@@ -116,22 +124,23 @@ class SemanticCacheService:
             
             # 2. Add to Chroma cache collection
             query_vector = embedding_service.embed_query(query)
-            self.cache_collection.add(
-                ids=[cache_id],
+            self.cache_collection.upsert(
+                ids=[str(cache_id)],
                 embeddings=[query_vector],
-                metadatas=[{"expires_at": expires_at.isoformat()}],
+                metadatas=[{"expires_at": expires_at.isoformat(), "user_id": str(user_id)}],
                 documents=[query]
             )
             logger.info(f"Successfully cached query semantically: '{query[:40]}...'")
             
         except Exception as e:
+            db.rollback()
             logger.error(f"Error setting semantic cache: {str(e)}")
 
     def evict(self, db: Session, cache_id: str) -> None:
         """Evicts a cache entry from both Chroma and PostgreSQL."""
         try:
             # Delete from SQL
-            semantic_cache_repository.remove(db, id=cache_id)
+            semantic_cache_repository.remove(db, id=uuid.UUID(cache_id))
             # Delete from Chroma
             if self.cache_collection:
                 self.cache_collection.delete(ids=[cache_id])

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, getToken } from '../api';
-import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, Eye, X, BookOpen } from 'lucide-react';
+import { api, getToken, extractErrorMessage } from '../api';
+import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, X, BookOpen } from 'lucide-react';
 
 export default function Chat() {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -115,20 +115,25 @@ export default function Chat() {
       });
 
       if (!response.ok) {
-        throw new Error('Streaming failed');
+        const errBody = await response.json().catch(() => null);
+        throw new Error(extractErrorMessage(errBody) || `Streaming failed (${response.status})`);
       }
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let accumulated = '';
+      // Network chunks don't align with SSE lines: keep the trailing partial line
+      // in a buffer and only parse complete lines.
+      let buffer = '';
 
       if (reader) {
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
 
-          const chunk = decoder.decode(value);
-          const lines = chunk.split('\n');
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
 
           for (const line of lines) {
             if (line.startsWith('data: ')) {

@@ -1,4 +1,5 @@
-import os
+import logging
+import secrets
 from typing import List, Optional
 from pydantic_settings import BaseSettings
 
@@ -20,9 +21,16 @@ class Settings(BaseSettings):
     CHROMA_COLLECTION_NAME: str = "rag_documents"
 
     # Security Settings
-    JWT_SECRET: str = "supersecretjwtkeyforragplatform2026"
+    # Must be set via environment / .env in any real deployment. If unset, a random
+    # secret is generated at startup (tokens then stop working after a restart).
+    JWT_SECRET: Optional[str] = None
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+
+    # Initial admin account seeded on first startup. If ADMIN_PASSWORD is unset,
+    # a random one is generated and printed once in the startup logs.
+    ADMIN_EMAIL: str = "admin@ragplatform.com"
+    ADMIN_PASSWORD: Optional[str] = None
 
     # LLM Provider Keys
     OPENAI_API_KEY: Optional[str] = None
@@ -60,3 +68,10 @@ class Settings(BaseSettings):
         env_file = ".env"
 
 settings = Settings()
+
+if not settings.JWT_SECRET:
+    logging.getLogger("app.config").warning(
+        "JWT_SECRET is not set; using a random per-process secret. "
+        "Set JWT_SECRET in the environment for persistent sessions."
+    )
+    settings.JWT_SECRET = secrets.token_urlsafe(48)

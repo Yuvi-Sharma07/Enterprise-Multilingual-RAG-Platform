@@ -1,5 +1,5 @@
 import logging
-from fastapi import FastAPI, Depends, status
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
@@ -33,15 +33,16 @@ app.add_middleware(
 # 2. Register Global Middlewares
 app.add_middleware(ObservabilityAndExceptionMiddleware)
 
-# 3. Initialize Database on Startup
+# 3. Initialize Prometheus Metrics
+# Must happen at import time: instrument() adds a middleware, and Starlette
+# refuses to add middleware once the application has started.
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+
+# 4. Initialize Database on Startup
 @app.on_event("startup")
 def on_startup():
     logger.info("Initializing system on startup...")
     init_db()
-    
-    # 4. Initialize Prometheus Metrics
-    logger.info("Exposing Prometheus metrics endpoint...")
-    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 # 5. Register Versioned Router Endpoints
 app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Authentication"])

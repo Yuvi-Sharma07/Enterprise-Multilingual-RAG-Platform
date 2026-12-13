@@ -1,4 +1,5 @@
-from typing import Generator, List
+import uuid
+from typing import List
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -28,10 +29,11 @@ def get_current_user(
     if not payload:
         raise credentials_exception
         
-    user_id: str = payload.get("sub")
-    if not user_id:
+    try:
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except ValueError:
         raise credentials_exception
-        
+
     user = user_repository.get(db, id=user_id)
     if not user:
         raise HTTPException(

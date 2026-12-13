@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 from rank_bm25 import BM25Okapi
 from app.services.embedding import embedding_service
 from app.vector_store.chroma import vector_store
-from app.repositories.document import document_chunk_repository
 from app.models.models import DocumentChunk
 
 logger = logging.getLogger("app.retriever.hybrid")
@@ -100,11 +99,6 @@ class HybridRetriever:
         # 4. Perform Reciprocal Rank Fusion (RRF)
         # RRF Score = Sum_m (1 / (60 + rank_m))
         rrf_scores: Dict[str, Dict[str, Any]] = {}
-        
-        # Helper to map SQL Chunk entities from ID
-        chunk_mapping: Dict[str, Any] = {
-            c.vector_chunk_id: c for c in candidate_chunks
-        }
         
         # Process Dense ranks
         for rank, dr in enumerate(dense_results):

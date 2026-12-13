@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
-import { Upload, Trash2, Calendar, FileText, Info, History, AlertCircle, RefreshCw } from 'lucide-react';
+import { Upload, Trash2, Calendar, FileText, History, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Documents() {
   const [documents, setDocuments] = useState<any[]>([]);

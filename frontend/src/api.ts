@@ -13,16 +13,26 @@ export const getUser = () => {
 };
 export const setUser = (user: any) => localStorage.setItem('user', JSON.stringify(user));
 
+// Backend errors come either as FastAPI `{detail}` (string or validation list)
+// or as the custom middleware's `{message}`.
+export function extractErrorMessage(data: any): string | null {
+  if (!data) return null;
+  if (typeof data.detail === 'string') return data.detail;
+  if (Array.isArray(data.detail)) {
+    return data.detail.map((d: any) => d?.msg).filter(Boolean).join('; ') || null;
+  }
+  if (typeof data.message === 'string') return data.message;
+  return null;
+}
+
 // Common request function
 async function request(endpoint: string, options: RequestInit = {}) {
   const token = getToken();
-  const headers: HeadersInit = {
-    'Accept': 'application/json',
-    ...(options.headers || {}),
-  };
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
 
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const response = await fetch(`${API_URL}${endpoint}`, {
@@ -34,10 +44,10 @@ async function request(endpoint: string, options: RequestInit = {}) {
     return null;
   }
 
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(data.message || 'Something went wrong');
+    throw new Error(extractErrorMessage(data) || `Request failed (${response.status})`);
   }
 
   return data;

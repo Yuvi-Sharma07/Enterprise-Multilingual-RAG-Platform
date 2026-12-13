@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Auth from './components/Auth';
 import Chat from './components/Chat';
 import Documents from './components/Documents';
@@ -43,7 +43,7 @@ export default function App() {
       case 'documents':
         return <Documents />;
       case 'analytics':
-        return <Analytics />;
+        return user.role === 'admin' ? <Analytics /> : <Chat />;
       case 'admin':
         return user.role === 'admin' ? <Admin /> : <Chat />;
       default:
@@ -54,7 +54,7 @@ export default function App() {
   const navItems = [
     { id: 'chat', label: 'RAG Chat Workspace', icon: MessageSquare, role: ['user', 'admin'] },
     { id: 'documents', label: 'Document Library', icon: FileText, role: ['user', 'admin'] },
-    { id: 'analytics', label: 'System Telemetry', icon: BarChart3, role: ['user', 'admin'] },
+    { id: 'analytics', label: 'System Telemetry', icon: BarChart3, role: ['admin'] },
     { id: 'admin', label: 'Admin Center', icon: ShieldAlert, role: ['admin'] }
   ];
 
