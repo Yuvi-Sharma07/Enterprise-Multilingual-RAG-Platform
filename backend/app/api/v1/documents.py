@@ -17,7 +17,8 @@ from app.vector_store.chroma import vector_store
 router = APIRouter()
 logger = logging.getLogger("app.api.documents")
 
-UPLOAD_DIR = "/workspace/uploads"
+# Shared with the Celery worker (same volume in docker-compose)
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/workspace/uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.post("/upload", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)

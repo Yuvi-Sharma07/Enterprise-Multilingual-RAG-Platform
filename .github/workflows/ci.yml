@@ -35,6 +35,7 @@ jobs:
       - name: Import Smoke Test
         env:
           JWT_SECRET: ci-only-secret
+          UPLOAD_DIR: ${{ runner.temp }}/uploads
         run: |
           cd backend
           python -c "import app.main; import app.workers.tasks"
