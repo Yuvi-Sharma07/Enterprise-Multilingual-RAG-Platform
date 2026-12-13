@@ -184,7 +184,7 @@ Retrieved chunks are concatenated with the query and passed to a cross-encoder m
 - **Answer Synthesis:** Instructs the generator LLM to answer in the user's original language, using the retrieved contexts.
 
 ### Semantic Caching
-Queries are embedded and looked up in a separate ChromaDB collection `semantic_cache`. If a cached query is found with a cosine similarity above the threshold ($>0.88$) and has not expired (via PostgreSQL TTL), the response is returned instantly without hitting the LLMs.
+Queries are embedded and looked up in a separate ChromaDB collection `semantic_cache`. If a cached query is found with a cosine similarity at or above the threshold ($\geq 0.85$) and has not expired (via PostgreSQL TTL), the response is returned instantly without hitting the LLMs.
 
 ---
 
@@ -237,7 +237,8 @@ WebSockets are bi-directional and require stateful protocol upgrades, which adds
 
 ---
 
+## 6. Highlights
 
-  - Integrated **Cross-Encoder reranking** (`BAAI/bge-reranker-large`) to optimize LLM context size, reducing prompt token usage by 30%.
-  - Implemented a **Semantic Cache** using vector similarity search in ChromaDB, achieving a $40\%$ cache hit rate and reducing average query latency from $2.4\text{s}$ to $<100\text{ms}$.
-  - Built a comprehensive analytics dashboard displaying token usage, latency metrics, and thumbs-up/down feedback, and set up an **LLM-as-a-judge** pipeline to monitor faithfulness and relevancy.
+- **Hybrid retrieval with reranking.** Dense `BAAI/bge-m3` vectors and BM25 keyword scores are fused with Reciprocal Rank Fusion, then a cross-encoder (`BAAI/bge-reranker-large`) reranks the candidates so only the top 3–5 chunks go into the prompt.
+- **Per-user semantic cache.** Questions are embedded and matched against earlier ones in ChromaDB (cosine similarity ≥ 0.85, 24-hour TTL); a close enough match is answered without calling the LLM.
+- **Analytics and evaluation.** A dashboard shows token usage, latency and thumbs-up/down feedback, and an on-demand LLM-as-a-judge endpoint scores an answer's faithfulness and relevancy.
