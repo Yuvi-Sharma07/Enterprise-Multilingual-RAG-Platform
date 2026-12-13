@@ -1,0 +1,29 @@
+Acme Corp IT Security Guidelines
+
+Rule 1. Passwords. Passwords must be at least 14 characters long and must not reuse any of your last 5 passwords. Passwords for standard accounts expire every 180 days. Never share a password, even with the IT helpdesk; IT staff will never ask for it.
+
+Rule 2. Multi-Factor Authentication. Multi-factor authentication (MFA) is mandatory for email, VPN and every cloud application. Approved methods are the company authenticator app and hardware security keys. SMS codes are not allowed as a second factor.
+
+Rule 3. Privileged Accounts. Administrator accounts must be separate from everyday accounts, must use hardware security keys, and their passwords rotate every 90 days. Access to privileged accounts is reviewed every quarter.
+
+Rule 4. Laptops. All company laptops use full-disk encryption and lock automatically after 5 minutes of inactivity. Security updates must be installed within 7 days of release. Lost or stolen laptops must be reported to the IT helpdesk within 1 hour.
+
+Rule 5. Phishing. Suspicious emails must be reported with the Report Phishing button in the mail client. Do not click links or open attachments in suspicious emails. Every employee completes a phishing awareness course each quarter, and simulated phishing tests are sent every month.
+
+Rule 6. VPN and Networks. Use the company VPN whenever you work from outside the office. Public Wi-Fi may be used only with the VPN connected. Personal devices may not connect to the internal office network; they can use the guest network.
+
+Rule 7. Data Classification. Company data is classified as Public, Internal, Confidential or Restricted. Restricted data, such as salary records and customer identity documents, may not be stored on personal devices or shared outside the company without approval from the data owner. Confidential data must be encrypted when sent outside the company.
+
+Rule 8. Removable Media. USB storage devices are blocked on company laptops. Exceptions require approval from the information security team and are valid for 30 days.
+
+Rule 9. Software Installation. Only software from the company software portal may be installed. Requests for other software are reviewed by the security team within 3 working days.
+
+Rule 10. Incident Reporting. Any suspected security incident must be reported to security@acme-corp.example or the IT helpdesk within 1 hour of discovery. Do not try to investigate or fix the incident yourself.
+
+Rule 11. Access Reviews. Managers review their team members' access to systems every 6 months. Access for employees who leave the company is revoked on their last working day.
+
+Rule 12. Backups. Company data on shared drives is backed up every night and kept for 90 days. Files saved only on a laptop's local disk are not backed up.
+
+Rule 13. Clean Desk. Lock your screen whenever you leave your desk. Printed Confidential or Restricted documents must be shredded, not placed in ordinary waste bins.
+
+Rule 14. Violations. Breaking these guidelines may lead to disciplinary action, up to and including termination of employment.

@@ -25,12 +25,12 @@ jobs:
 
       - name: Syntax Compilation Test
         run: |
-          python -m compileall -q backend/app
+          python -m compileall -q backend/app backend/benchmark
 
       - name: Static Analysis (undefined names, unused imports)
         run: |
           pip install pyflakes
-          python -m pyflakes backend/app
+          python -m pyflakes backend/app backend/benchmark
 
       - name: Import Smoke Test
         env:

@@ -141,7 +141,7 @@ def send_message_stream(
         raise HTTPException(status_code=403, detail="Unauthorized")
 
     provider = message_in.llm_provider or settings.DEFAULT_LLM_PROVIDER
-    model = settings.DEFAULT_LLM_MODEL
+    model = settings.model_for(provider)
     # Capture plain values now: db.commit() below expires current_user, and the
     # request-scoped session may already be closed while the stream is running.
     user_id = current_user.id
