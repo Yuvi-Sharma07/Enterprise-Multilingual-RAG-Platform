@@ -4,7 +4,7 @@ import Chat from './components/Chat';
 import Documents from './components/Documents';
 import Analytics from './components/Analytics';
 import Admin from './components/Admin';
-import { clearToken, getUser } from './api';
+import { clearToken, getUser, DEMO } from './api';
 import {
   MessageSquare, FileText, BarChart3, ShieldAlert, LogOut, Sun, Moon, Sparkles, Menu, X
 } from 'lucide-react';
@@ -70,7 +70,21 @@ export default function App() {
   ];
 
   return (
-    <div className="h-dvh flex flex-col md:flex-row bg-canvas-soft text-ink">
+    <div className="h-dvh flex flex-col bg-canvas-soft text-ink">
+      {DEMO && (
+        <div className="shrink-0 bg-navy text-white text-[13px] px-4 py-2 flex items-center justify-center gap-x-3 gap-y-1 flex-wrap text-center">
+          <span>Demo with sample data, running entirely in your browser.</span>
+          <a
+            href="https://github.com/Yuvi-Sharma07/Enterprise-Multilingual-RAG-Platform"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:opacity-80"
+          >
+            View the source and full stack on GitHub
+          </a>
+        </div>
+      )}
+    <div className="flex-1 min-h-0 flex flex-col md:flex-row">
 
       {/* Mobile top bar */}
       <header className="md:hidden h-14 shrink-0 flex items-center gap-2 px-2 bg-canvas border-b border-hairline">
@@ -185,6 +199,7 @@ export default function App() {
         {renderContent()}
       </main>
 
+    </div>
     </div>
   );
 }

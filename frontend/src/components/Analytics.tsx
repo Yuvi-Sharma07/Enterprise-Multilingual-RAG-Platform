@@ -123,7 +123,7 @@ export default function Analytics({ dark = false }: { dark?: boolean }) {
           ) : (
             <div className="h-72 w-full num text-[12px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 28, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorEvents" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={c.primary} stopOpacity={0.18} />

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, getToken, extractErrorMessage } from '../api';
+import { api, getToken, extractErrorMessage, DEMO } from '../api';
+import { SUGGESTED_QUESTIONS } from '../demo/data';
 import { Send, Sparkles, ThumbsUp, ThumbsDown, Database, Languages, X, BookOpen, PanelLeft } from 'lucide-react';
 
 export default function Chat() {
@@ -94,11 +95,14 @@ export default function Chat() {
   };
 
   // SSE Stream Message Handler
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !activeSession || loading) return;
+    sendQuestion(input);
+  };
 
-    const queryText = input;
+  const sendQuestion = async (queryText: string) => {
+    if (!queryText.trim() || !activeSession || loading) return;
+
     setInput('');
     setLoading(true);
     setStreamingText('');
@@ -116,51 +120,60 @@ export default function Chat() {
     const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
     try {
-      const response = await fetch(`${API_URL}/chat/sessions/${activeSession.id}/message/stream`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          content: queryText,
-          llm_provider: provider
-        })
-      });
+      if (DEMO) {
+        const { demoStream } = await import('../demo/mockApi');
+        let accumulated = '';
+        for await (const token of demoStream(activeSession.id, queryText, provider)) {
+          accumulated += token;
+          setStreamingText(accumulated);
+        }
+      } else {
+        const response = await fetch(`${API_URL}/chat/sessions/${activeSession.id}/message/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            content: queryText,
+            llm_provider: provider
+          })
+        });
 
-      if (!response.ok) {
-        const errBody = await response.json().catch(() => null);
-        throw new Error(extractErrorMessage(errBody) || `Streaming failed (${response.status})`);
-      }
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => null);
+          throw new Error(extractErrorMessage(errBody) || `Streaming failed (${response.status})`);
+        }
 
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let accumulated = '';
-      // Network chunks don't align with SSE lines: keep the trailing partial line
-      // in a buffer and only parse complete lines.
-      let buffer = '';
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
+        let accumulated = '';
+        // Network chunks don't align with SSE lines: keep the trailing partial line
+        // in a buffer and only parse complete lines.
+        let buffer = '';
 
-      if (reader) {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
+        if (reader) {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() ?? '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const parsed = JSON.parse(line.substring(6));
-                if (parsed.token) {
-                  accumulated += parsed.token;
-                  setStreamingText(accumulated);
-                } else if (parsed.error) {
-                  setStreamingText((prev) => prev + `\n[Stream Error: ${parsed.error}]`);
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const parsed = JSON.parse(line.substring(6));
+                  if (parsed.token) {
+                    accumulated += parsed.token;
+                    setStreamingText(accumulated);
+                  } else if (parsed.error) {
+                    setStreamingText((prev) => prev + `\n[Stream Error: ${parsed.error}]`);
+                  }
+                } catch (err) {
+                  // Ignore incomplete JSON chunks (normal in stream splitting)
                 }
-              } catch (err) {
-                // Ignore incomplete JSON chunks (normal in stream splitting)
               }
             }
           }
@@ -344,9 +357,18 @@ export default function Chat() {
             ) : (
               <>
                 {messages.length === 0 && !streamingText && (
-                  <p className="text-center text-ink-mute py-16">
-                    Ask a question in English, Hindi or Punjabi.
-                  </p>
+                  <div className="py-16 text-center">
+                    <p className="text-ink-mute">Ask a question in English, Hindi or Punjabi.</p>
+                    {DEMO && (
+                      <div className="mt-6 flex flex-wrap justify-center gap-2">
+                        {SUGGESTED_QUESTIONS.map((q) => (
+                          <button key={q} type="button" onClick={() => sendQuestion(q)} className="btn-secondary !text-[14px] !min-h-9">
+                            {q}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {messages.map((msg) => (
