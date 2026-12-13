@@ -61,6 +61,17 @@ Shadows: `shadow-1` for cards, `shadow-2` for modals and floating panels.
 - **Feedback:** `.alert-danger`.
 - **Tables:** `.table` (hairline rows, muted 13px headers).
 
+## Responsive behaviour
+
+| Width | Layout |
+|---|---|
+| < 768px (`md`) | Main sidebar becomes a slide-in drawer behind a top bar with a menu button. Display sizes step down (32 → 26px). |
+| < 1024px (`lg`) | Chat's conversation list becomes a drawer (toolbar button); the source panel opens as an overlay. |
+| ≥ 1024px | Everything static, side by side. |
+
+Drawers close on backdrop tap, Escape, or choosing an item, and are `invisible` (out of the tab order) while closed.
+On touch screens icon buttons and pills grow to at least 40px. Secondary table columns (email, file type) hide below 640px.
+
 ## Don'ts
 
 - Don't use raw Tailwind palette colours (`slate-*`, `blue-*`, ...) or hex values in app screens; add a token instead.

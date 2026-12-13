@@ -255,6 +255,21 @@
   }
 }
 
+/* ---- Responsive ---- */
+/* Display sizes step down on phones */
+@media (max-width: 639px) {
+  .display-lg { font-size: 26px; letter-spacing: -0.26px; }
+  .display-md { font-size: 22px; letter-spacing: -0.22px; }
+  .modal { padding: 20px; }
+  .card-pad { padding: 20px; }
+}
+
+/* Touch screens: keep tap targets at least 40px */
+@media (pointer: coarse) {
+  .icon-btn { width: 40px; height: 40px; }
+  :is(.btn, .btn-primary, .btn-secondary, .btn-dark, .btn-ghost, .btn-danger-ghost) { min-height: 40px; }
+}
+
 /* Thin scrollbars */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
