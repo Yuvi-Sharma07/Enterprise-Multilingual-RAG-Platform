@@ -1,9 +1,8 @@
 import logging
-import time
-from typing import List, Dict, Any, Optional, Generator
+from datetime import datetime
+from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.logging import request_id_var
 from app.services.cache import semantic_cache_service
 from app.services.document_processing import document_processing_service
 from app.services.llm import llm_service
@@ -11,7 +10,6 @@ from app.retriever.hybrid import hybrid_retriever
 from app.reranker.reranker import reranker
 from app.repositories.chat import chat_message_repository, chat_session_repository
 from app.repositories.analytics import analytics_repository
-from app.models.models import ChatMessage
 
 logger = logging.getLogger("app.services.rag_engine")
 
@@ -105,7 +103,7 @@ class RAGEngineService:
         model = llm_model or settings.DEFAULT_LLM_MODEL
         
         # 1. Check Semantic Cache
-        cached_response = semantic_cache_service.get(db, user_query)
+        cached_response = semantic_cache_service.get(db, user_id, user_query)
         if cached_response:
             # Create cached chat message
             msg_data = {
@@ -117,7 +115,7 @@ class RAGEngineService:
                 "llm_provider": provider,
                 "llm_model": f"{model} (cached)"
             }
-            chat_message_repository.create(db, obj_in_data=msg_data)
+            ai_message = chat_message_repository.create(db, obj_in_data=msg_data)
             
             # Log Cache Hit Event
             analytics_repository.create(db, obj_in_data={
@@ -129,10 +127,9 @@ class RAGEngineService:
             return {
                 "answer": cached_response,
                 "retrieved_chunks": [],
-                "cached": True
+                "cached": True,
+                "message": ai_message
             }
-
-        start_time = time.time()
 
         # 2. Detect Language & Translate
         search_query, target_language = self._detect_and_translate_query(user_query, provider, model)
@@ -197,7 +194,7 @@ class RAGEngineService:
         response_time = llm_response["response_time_ms"]
 
         # 8. Set Semantic Cache for future hits
-        semantic_cache_service.set(db, user_query, answer_text)
+        semantic_cache_service.set(db, user_id, user_query, answer_text)
 
         # 9. Format retrieved chunks metadata for database logging
         chunks_metadata = []
@@ -221,7 +218,7 @@ class RAGEngineService:
             "llm_provider": provider,
             "llm_model": model
         }
-        chat_message_repository.create(db, obj_in_data=msg_data)
+        ai_message = chat_message_repository.create(db, obj_in_data=msg_data)
 
         # 10. Log Query Analytics Event
         analytics_repository.create(db, obj_in_data={
@@ -248,7 +245,8 @@ class RAGEngineService:
             "retrieved_chunks": chunks_metadata,
             "cached": False,
             "latency_ms": response_time,
-            "tokens_used": tokens_used
+            "tokens_used": tokens_used,
+            "message": ai_message
         }
 
 # Singleton helper

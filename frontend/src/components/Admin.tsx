@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../api';
-import { Shield, Users, FileText, ListOrdered, UserCheck, AlertCircle, RefreshCw } from 'lucide-react';
+import { Shield, Users, FileText, ListOrdered, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Admin() {
   const [users, setUsers] = useState<any[]>([]);

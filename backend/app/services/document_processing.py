@@ -6,7 +6,7 @@ import logging
 import docx
 import fitz  # PyMuPDF
 from PIL import Image
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any
 import langdetect
 from app.core.config import settings
 from app.core.exceptions import ProcessingException

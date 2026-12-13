@@ -1,4 +1,4 @@
-from typing import List, Optional, Any
+from typing import List, Any
 from sqlalchemy.orm import Session
 from app.repositories.base import BaseRepository
 from app.models.models import ChatSession, ChatMessage

@@ -158,8 +158,11 @@ Queries are embedded and looked up in a separate ChromaDB collection `semantic_c
    ```bash
    cd RAG
    ```
-2. Create a `.env` file in the root:
+2. Create a `.env` file in the root (`JWT_SECRET` is required, e.g. from `openssl rand -hex 32`):
    ```env
+   JWT_SECRET=a_long_random_secret
+   ADMIN_PASSWORD=choose_an_admin_password
+   POSTGRES_PASSWORD=choose_a_db_password
    OPENAI_API_KEY=your_openai_key
    GEMINI_API_KEY=your_gemini_key
    IBM_GRANITE_API_KEY=your_watsonx_api_key
@@ -174,8 +177,8 @@ Queries are embedded and looked up in a separate ChromaDB collection `semantic_c
    - **FastAPI API Docs (Swagger UI):** `http://localhost/docs`
    - **Prometheus Metrics:** `http://localhost/metrics`
    - **Admin Login:**
-     - **Email:** `admin@ragplatform.com`
-     - **Password:** `AdminSecuredPassword2026!`
+     - **Email:** `admin@ragplatform.com` (override with `ADMIN_EMAIL`)
+     - **Password:** the `ADMIN_PASSWORD` from your `.env`. If you left it unset, a random password is generated on first startup and printed in the `web` container logs.
 
 ---
 

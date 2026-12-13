@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.api.deps import require_admin
-from app.models.models import User, Document, AnalyticsEvent
+from app.models.models import User, AnalyticsEvent
 from app.repositories.user import user_repository
 from app.repositories.document import document_repository
 from app.schemas.schemas import UserOut, DocumentOut
