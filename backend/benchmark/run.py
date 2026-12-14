@@ -63,7 +63,11 @@ class Api:
         except TypeError:  # TestClient has no timeout argument
             r = fn(self.prefix + path, headers=headers, **kwargs)
         if r.status_code >= 400:
-            raise RuntimeError(f"{method.upper()} {path} -> {r.status_code}: {r.text[:300]}")
+            try:
+                detail = r.json().get("message") or r.json().get("detail") or r.text
+            except Exception:
+                detail = r.text
+            raise RuntimeError(f"{method.upper()} {path} -> {r.status_code}: {str(detail)[:600]}")
         return r.json() if r.content else None
 
 
@@ -259,6 +263,13 @@ def run_retrieval(user_id: str, questions: List[Dict[str, Any]]) -> Dict[str, An
 # --------------------------------------------------------------------------
 # Part 2: end-to-end over the API
 # --------------------------------------------------------------------------
+RATE_LIMIT_MARKERS = ("429", "quota", "resourceexhausted", "rate limit", "too many requests")
+
+
+def is_rate_limit(error: str) -> bool:
+    return any(m in error.lower() for m in RATE_LIMIT_MARKERS)
+
+
 def ask(api: Api, session_id: str, text: str, provider: Optional[str], retries: int, delay: float) -> Dict[str, Any]:
     body: Dict[str, Any] = {"content": text}
     if provider:
@@ -271,10 +282,11 @@ def ask(api: Api, session_id: str, text: str, provider: Optional[str], retries: 
         try:
             msg = api.call("post", f"/chat/sessions/{session_id}/message", json=body)
         except Exception as e:  # rate limits and provider hiccups
-            last_err = str(e)
-            wait = 5 * 3 ** attempt
+            last_err = str(e).split(": ", 1)[-1]
+            # Provider rate limits usually reset within a minute
+            wait = 60 if is_rate_limit(last_err) else 5 * 3 ** attempt
             if attempt < retries:
-                log(f"  request failed ({last_err[:120]}); retrying in {wait}s")
+                log(f"  request failed: {last_err}\n  retrying in {wait}s")
                 time.sleep(wait)
             continue
         ms = (time.perf_counter() - t0) * 1000
@@ -296,9 +308,13 @@ def run_e2e(api: Api, questions: List[Dict[str, Any]], provider: Optional[str], 
         session_ids.append(sid)
         return sid
 
+    stopped: Dict[str, Any] = {"reason": None}
+
     def run_pass(name: str, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        if stopped["reason"]:
+            return out
         sid = new_session(f"benchmark: {name}")
-        out = []
         for i, it in enumerate(items, 1):
             res = ask(api, sid, it["text"], provider, retries, delay)
             res.update({k: v for k, v in it.items() if k != "text"}, question=it["text"])
@@ -312,6 +328,12 @@ def run_e2e(api: Api, questions: List[Dict[str, Any]], provider: Optional[str], 
                     + "\nIf the model was not found, list the models your key can use with\n"
                     "  docker compose exec web python -m benchmark.list_models\n"
                     "then set GEMINI_MODEL (or OPENAI_MODEL) in .env and run: docker compose up -d")
+            recent = out[-5:]
+            if len(recent) == 5 and all("error" in r for r in recent):
+                stopped["reason"] = (f"stopped during the {name} pass after 5 failed questions in a row "
+                                     f"(last error: {recent[-1]['error'][:300]})")
+                log(f"\nStopping: {stopped['reason']}\nThe report covers the questions answered so far.")
+                break
         return out
 
     log("End-to-end pass 1: every question once (empty cache)")
@@ -348,6 +370,7 @@ def run_e2e(api: Api, questions: List[Dict[str, Any]], provider: Optional[str], 
 
     return {
         "provider": provider or "default",
+        "stopped_early": stopped["reason"],
         "errors": {"cold": len(p1) - len(p1_ok), "repeat": len(p2) - len(p2_ok), "paraphrase": len(p3) - len(p3_ok)},
         "cold": {
             "answered": len(p1_ok),
@@ -420,6 +443,7 @@ def render(report: Dict[str, Any]) -> str:
         c, rp, pp = e["cold"], e["repeat"], e["paraphrase"]
         out += ["## End to end", "",
                 f"Provider: {e['provider']}, model: `{env['llm_model']}`. Errors: {e['errors']}.", "",
+                *([f"**Incomplete run:** {e['stopped_early']}", ""] if e.get("stopped_early") else []),
                 "| Metric | Value |", "| --- | --- |",
                 f"| Latency without cache, p50 / p95 | {fmt(c['latency_ms_without_cache']['p50'], ' ms')} / "
                 f"{fmt(c['latency_ms_without_cache']['p95'], ' ms')} |",
