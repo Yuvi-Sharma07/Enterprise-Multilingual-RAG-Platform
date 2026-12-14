@@ -11,7 +11,7 @@ type Lang = 'en' | 'hi' | 'pa';
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', hi: 'Hindi', pa: 'Punjabi' };
 const PROVIDER_MODELS: Record<string, string> = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
   granite: 'ibm/granite-3-8b-instruct',
 };
