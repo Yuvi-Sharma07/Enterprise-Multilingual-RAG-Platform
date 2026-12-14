@@ -42,7 +42,7 @@ class LLMService:
         if "not found" in detail.lower() or exc.__class__.__name__ == "NotFound":
             hint = (f" The model may be retired or unavailable for this API key: set "
                     f"{provider.upper()}_MODEL in .env to a current model.")
-        return LLMException(f"{provider} model '{model}' failed: {exc.__class__.__name__}: {detail}.{hint}")
+        return LLMException(f"{provider} model '{model}' failed: {exc.__class__.__name__}: {detail.rstrip('.')}.{hint}")
 
     def generate(
         self,
