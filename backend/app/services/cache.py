@@ -12,6 +12,21 @@ from app.models.models import SemanticCache
 
 logger = logging.getLogger("app.services.cache")
 
+
+def query_script(text: str) -> str:
+    """The writing system of a query: devanagari, gurmukhi or latin.
+
+    The cache is scoped by script so that a Punjabi question is never answered
+    with a cached Hindi or English answer: bge-m3 is multilingual, so the same
+    question in two languages embeds almost identically, but the cached text is
+    in the language it was first asked in.
+    """
+    deva = sum(1 for ch in text if "\u0900" <= ch <= "\u097f")
+    guru = sum(1 for ch in text if "\u0a00" <= ch <= "\u0a7f")
+    if deva == 0 and guru == 0:
+        return "latin"
+    return "devanagari" if deva >= guru else "gurmukhi"
+
 class SemanticCacheService:
     """Provides vector-similarity-based semantic caching for LLM responses."""
     
@@ -43,7 +58,8 @@ class SemanticCacheService:
     def get(self, db: Session, user_id: Any, query: str) -> Optional[str]:
         """Looks up similar query responses in the semantic cache.
         
-        Returns cached text if a highly similar query (> threshold) is found and has not expired.
+        Returns cached text if a highly similar query (> threshold) in the same
+        script is found and has not expired.
         """
         if self.cache_collection is None:
             return None
@@ -56,7 +72,7 @@ class SemanticCacheService:
             results = self.cache_collection.query(
                 query_embeddings=[query_vector],
                 n_results=1,
-                where={"user_id": str(user_id)}
+                where={"$and": [{"user_id": str(user_id)}, {"script": query_script(query)}]}
             )
             
             if not results or not results["ids"] or len(results["ids"][0]) == 0:
@@ -124,7 +140,8 @@ class SemanticCacheService:
             self.cache_collection.upsert(
                 ids=[str(cache_id)],
                 embeddings=[query_vector],
-                metadatas=[{"expires_at": expires_at.isoformat(), "user_id": str(user_id)}],
+                metadatas=[{"expires_at": expires_at.isoformat(), "user_id": str(user_id),
+                            "script": query_script(query)}],
                 documents=[query]
             )
             logger.info(f"Successfully cached query semantically: '{query[:40]}...'")
