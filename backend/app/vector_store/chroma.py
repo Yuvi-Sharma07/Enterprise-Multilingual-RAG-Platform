@@ -7,6 +7,22 @@ from app.core.exceptions import VectorStoreException
 
 logger = logging.getLogger("app.vector_store.chroma")
 
+
+def get_or_create_collection(client, name: str):
+    """get_or_create_collection that tolerates a concurrent creator.
+
+    Several worker processes start at once. On an empty ChromaDB they can all
+    find the collection missing and try to create it; every one but the first
+    then fails with "already exists". In that case, open the existing one.
+    """
+    try:
+        return client.get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"})
+    except Exception as e:
+        if "already exists" not in str(e) and "UniqueConstraint" not in str(e):
+            raise
+        logger.info(f"Collection '{name}' was created concurrently; opening it")
+        return client.get_collection(name=name)
+
 class ChromaVectorStore(BaseVectorStore):
     """Implementation of BaseVectorStore utilizing ChromaDB HttpClient."""
     def __init__(self):
@@ -22,11 +38,8 @@ class ChromaVectorStore(BaseVectorStore):
                 host=settings.CHROMA_HOST,
                 port=settings.CHROMA_PORT
             )
-            # Create or open collection
-            self._collection = client.get_or_create_collection(
-                name=settings.CHROMA_COLLECTION_NAME,
-                metadata={"hnsw:space": "cosine"} # Enforces cosine similarity metric
-            )
+            # Create or open the collection (cosine similarity)
+            self._collection = get_or_create_collection(client, settings.CHROMA_COLLECTION_NAME)
             self._client = client
             logger.info("ChromaDB connection established successfully.")
         except Exception as e:
@@ -121,10 +134,7 @@ class ChromaVectorStore(BaseVectorStore):
         try:
             self.client.reset()
             # Recreate the collection after reset
-            self._collection = self.client.get_or_create_collection(
-                name=settings.CHROMA_COLLECTION_NAME,
-                metadata={"hnsw:space": "cosine"}
-            )
+            self._collection = get_or_create_collection(self.client, settings.CHROMA_COLLECTION_NAME)
         except Exception as e:
             logger.error(f"Failed to reset ChromaDB client: {str(e)}")
             raise VectorStoreException(f"Reset failed: {str(e)}")

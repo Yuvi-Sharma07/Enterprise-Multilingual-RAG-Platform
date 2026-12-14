@@ -6,7 +6,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.services.embedding import embedding_service
-from app.vector_store.chroma import vector_store
+from app.vector_store.chroma import vector_store, get_or_create_collection
 from app.repositories.analytics import semantic_cache_repository
 from app.models.models import SemanticCache
 
@@ -24,10 +24,7 @@ class SemanticCacheService:
         if self._cache_collection is None:
             try:
                 # We reuse the main Chroma client but load/create a dedicated cache collection
-                self._cache_collection = vector_store.client.get_or_create_collection(
-                    name="semantic_cache_collection",
-                    metadata={"hnsw:space": "cosine"}
-                )
+                self._cache_collection = get_or_create_collection(vector_store.client, "semantic_cache_collection")
             except Exception as e:
                 logger.error(f"Failed to create/get semantic cache collection in Chroma: {str(e)}")
         return self._cache_collection
