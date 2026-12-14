@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM python:3.10-slim
 
 # Install system dependencies for OCR (Tesseract) and PDF processing
@@ -15,10 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Set working directory
 WORKDIR /workspace
 
-# Install python dependencies
+# Install python dependencies.
+# CPU-only PyTorch: the default Linux wheel bundles CUDA (3+ GB) that this app doesn't use.
+# The pip cache mount lets an interrupted build resume without downloading everything again.
 COPY requirements.txt /workspace/
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip && \
+    pip install --default-timeout=300 --retries 10 torch --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --default-timeout=300 --retries 10 -r requirements.txt
 
 # Copy backend codebase
 COPY . /workspace/
