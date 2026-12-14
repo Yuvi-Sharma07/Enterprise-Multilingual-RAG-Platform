@@ -176,7 +176,7 @@ cd frontend && npm install && VITE_DEMO_MODE=true npm run dev
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@ragplatform.com` / random | Admin account created on first start |
 | `POSTGRES_PASSWORD` | `password` | Database password |
 | `DEFAULT_LLM_PROVIDER` | `gemini` | `gemini`, `openai` or `granite` |
-| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Model used for Gemini |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model used for Gemini |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Model used for OpenAI |
 | `GRANITE_MODEL` | `ibm/granite-3-8b-instruct` | Model used for watsonx Granite |
 | `GEMINI_API_KEY`, `OPENAI_API_KEY` | none | Provider keys |
@@ -205,7 +205,7 @@ All endpoints are under `/api/v1` and documented interactively at `/docs`.
 
 ```bash
 docker compose exec web python -m benchmark.run              # retrieval only, no API key needed
-docker compose exec web python -m benchmark.run --mode all   # full benchmark, uses your LLM key
+docker compose exec web python -m benchmark.run --mode all --delay 10   # full benchmark, uses your LLM key
 ```
 
 Reports are saved to `backend/benchmark/results/` as Markdown and JSON.

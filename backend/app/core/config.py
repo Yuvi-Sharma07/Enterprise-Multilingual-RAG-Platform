@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     DEFAULT_LLM_PROVIDER: str = "gemini"  # "openai", "gemini", or "granite"
     # One model per provider, so picking a provider never sends it another
     # provider's model name. Providers retire models: override these in .env.
-    GEMINI_MODEL: str = "gemini-2.5-flash-lite"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     OPENAI_MODEL: str = "gpt-4o-mini"
     GRANITE_MODEL: str = "ibm/granite-3-8b-instruct"
 

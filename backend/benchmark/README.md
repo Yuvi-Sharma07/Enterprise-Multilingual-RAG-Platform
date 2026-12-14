@@ -17,7 +17,7 @@ Start the stack first (`docker compose up --build`), then in another terminal:
 docker compose exec web python -m benchmark.run
 
 # Parts 1 and 2: also full answers through the API. Needs an LLM key in .env.
-docker compose exec web python -m benchmark.run --mode all
+docker compose exec web python -m benchmark.run --mode all --delay 10
 ```
 
 Useful options:
@@ -26,12 +26,14 @@ Useful options:
 | --- | --- |
 | `--provider gemini\|openai\|granite` | Which LLM to use for part 2 (default: `DEFAULT_LLM_PROVIDER`) |
 | `--limit 10` | Only the first 10 questions, for a quick try-out |
-| `--delay 4` | Wait 4 seconds before each chat request, for free-tier rate limits |
+| `--delay 10` | Wait 10 seconds before each chat request, to stay under free-tier per-minute limits |
 | `--keep` | Keep the benchmark documents and chats afterwards (they are deleted by default) |
 
 Each run creates a new user, so the cache starts empty and your own documents are untouched. The first run downloads the embedding and reranker models (a few GB), so indexing can take several minutes.
 
-Part 2 sends 115 chat requests. Each one that misses the cache makes 2–3 LLM calls (query expansion, translation for Hindi and Punjabi, and the answer); cache hits make none. Expect roughly 140–250 LLM calls in total. Check your provider's free-tier limits, or start with `--limit 10`.
+Part 2 sends 115 chat requests. Each one that misses the cache makes 2–3 LLM calls (query expansion, translation for Hindi and Punjabi, and the answer); cache hits make none. Expect roughly 140–250 LLM calls in total. Check your provider's limits before a full run. On the Gemini free tier, for example, some models allow only 20 requests a day, which runs out after about 9 questions; `gemini-3.5-flash-lite` (the default) allows 15 a minute and 500 a day, enough for a full run with `--delay 10`. Your limits are listed in Google AI Studio under Usage → Rate limits.
+
+If the provider keeps refusing requests, the benchmark waits a minute before retrying, stops after 5 failed questions in a row, and still writes a report for the questions answered so far.
 
 Results are printed and saved to `benchmark/results/<timestamp>.md` and `.json`.
 
