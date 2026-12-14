@@ -41,6 +41,8 @@ Results are printed and saved to `benchmark/results/<timestamp>.md` and `.json`.
 
 **Part 1, retrieval.** For each question, the rank of the first retrieved chunk that contains the expected fact, for three methods: dense vectors only, hybrid search (dense + BM25 fused with Reciprocal Rank Fusion), and hybrid search plus the cross-encoder reranker. Reported as hit@1/3/5/7 and MRR. It also reports the prompt context size for 7 chunks against the top 5 and top 3 after reranking, and the time each step takes. Hindi and Punjabi questions are searched with their English translation from `questions.json`, as the pipeline does after its translation step.
 
+It also replays the semantic cache lookups of Part 2 offline, with the cache's own embedding and script scoping, at thresholds from 0.80 to 0.98. For each threshold it counts collisions (a question answered from an earlier, different question's entry), same-meaning paraphrases that hit, and different-meaning paraphrases that wrongly hit, and reports the lowest threshold with no wrong hits. This needs no LLM key, so it is the cheap way to tune `SEMANTIC_CACHE_THRESHOLD`.
+
 **Part 2, end to end**, through `POST /chat/sessions/{id}/message`:
 
 1. Every question once, with an empty cache: latency, tokens, whether the answer contains the expected fact, and whether it is in the question's language.

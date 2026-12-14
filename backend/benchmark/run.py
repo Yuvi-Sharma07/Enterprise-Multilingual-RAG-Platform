@@ -238,8 +238,12 @@ def run_retrieval(user_id: str, questions: List[Dict[str, Any]]) -> Dict[str, An
             "mrr@7": round(sum(1.0 / x for x in ranks if x) / n, 3) if n else None,
         }
 
+    log("Retrieval: replaying semantic cache lookups at several thresholds")
+    sweep = cache_threshold_sweep(questions)
+
     return {
         "reranker_loaded": reranker_loaded,
+        "cache_sweep": sweep,
         "questions": n,
         "methods": {
             "dense only": method("rank_dense"),
@@ -257,6 +261,82 @@ def run_retrieval(user_id: str, questions: List[Dict[str, Any]]) -> Dict[str, An
             f"reranking {K_CANDIDATES} chunks": summary([r["ms_rerank"] for r in rows]),
         },
         "rows": rows,
+    }
+
+
+CACHE_THRESHOLDS = [0.80, 0.85, 0.88, 0.90, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98]
+
+
+def cache_threshold_sweep(questions: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Replays the semantic cache lookups of the end-to-end passes offline.
+
+    Uses the cache's own embedding and script scoping, without the LLM. The cache
+    holds the 50 questions in order (pass 1); each paraphrase is then looked up
+    against them (pass 3). For every threshold this counts:
+      - collisions: a question in pass 1 that would be answered from the cache
+        entry of an earlier, different question (always wrong)
+      - same-meaning paraphrases served the original's answer (correct hits)
+      - different-meaning paraphrases served a cached answer (wrong hits)
+    """
+    from app.services.cache import query_script
+    from app.services.embedding import embedding_service
+
+    texts = [q["question"] for q in questions]
+    vecs = embedding_service.embed_documents(texts)
+    scripts = [query_script(t) for t in texts]
+
+    def nearest(vec: List[float], script: str, upto: int) -> tuple:
+        best, best_i = -1.0, None
+        for j in range(upto):
+            if scripts[j] != script:
+                continue
+            sim = sum(a * b for a, b in zip(vec, vecs[j]))
+            if sim > best:
+                best, best_i = sim, j
+        return best, best_i
+
+    collisions = []
+    for i, q in enumerate(questions):
+        sim, j = nearest(vecs[i], scripts[i], i)
+        if j is not None:
+            collisions.append({"id": q["id"], "nearest": questions[j]["id"], "similarity": round(sim, 4)})
+
+    paras = []
+    for i, q in enumerate(questions):
+        if "paraphrase" not in q:
+            continue
+        text = q["paraphrase"]["question"]
+        sim, j = nearest(embedding_service.embed_query(text), query_script(text), len(questions))
+        paras.append({"id": q["id"] + "-para", "same_answer": q["paraphrase"]["same_answer"],
+                      "nearest": questions[j]["id"] if j is not None else None,
+                      "correct_if_hit": q["paraphrase"]["same_answer"] and j == i,
+                      "similarity": round(sim, 4)})
+
+    same = [p for p in paras if p["same_answer"]]
+    rows = []
+    for t in CACHE_THRESHOLDS:
+        hits = [p for p in paras if p["similarity"] >= t]
+        rows.append({
+            "threshold": t,
+            "collisions": sum(1 for c in collisions if c["similarity"] >= t),
+            "paraphrase_correct_hits": sum(1 for p in hits if p["correct_if_hit"]),
+            "paraphrase_wrong_hits": sum(1 for p in hits if not p["correct_if_hit"]),
+        })
+    safe = [r["threshold"] for r in rows if r["collisions"] == 0 and r["paraphrase_wrong_hits"] == 0]
+    return {
+        "same_meaning": len(same),
+        "different_meaning": len(paras) - len(same),
+        "rows": rows,
+        "lowest_safe_threshold": min(safe) if safe else None,
+        "highest_wrong_similarity": max([c["similarity"] for c in collisions]
+                                        + [p["similarity"] for p in paras if not p["correct_if_hit"]], default=None),
+        "same_meaning_similarity": {
+            "min": min((p["similarity"] for p in same), default=None),
+            "p50": pct([p["similarity"] for p in same], 50),
+            "max": max((p["similarity"] for p in same), default=None),
+        },
+        "collisions": sorted(collisions, key=lambda c: -c["similarity"])[:10],
+        "paraphrases": paras,
     }
 
 
@@ -437,6 +517,23 @@ def render(report: Dict[str, Any]) -> str:
         for name, s in r["latency_ms"].items():
             out.append(f"| {name} | {fmt(s['mean'])} | {fmt(s['p50'])} | {fmt(s['p95'])} |")
         out.append("")
+
+        cs = r.get("cache_sweep")
+        if cs:
+            out += ["## Semantic cache threshold", "",
+                    "Cache lookups replayed offline with the cache's embedding, for each threshold. A collision is a "
+                    "question answered from an earlier, different question's cache entry.", "",
+                    f"| Threshold | collisions (of {r['questions']}) | same-meaning paraphrases hit (of "
+                    f"{cs['same_meaning']}) | wrong paraphrase hits (of {cs['different_meaning']}) |",
+                    "| --- | --- | --- | --- |"]
+            for row in cs["rows"]:
+                out.append(f"| {row['threshold']} | {row['collisions']} | {row['paraphrase_correct_hits']} "
+                           f"| {row['paraphrase_wrong_hits']} |")
+            sm = cs["same_meaning_similarity"]
+            out += ["", f"Lowest threshold with no wrong hits: {fmt(cs['lowest_safe_threshold'])}. "
+                    f"Highest similarity of a wrong match: {fmt(cs['highest_wrong_similarity'])}. "
+                    f"Similarity of same-meaning paraphrases: min {fmt(sm['min'])}, p50 {fmt(sm['p50'])}, "
+                    f"max {fmt(sm['max'])}.", ""]
 
     e = report.get("end_to_end")
     if e:
