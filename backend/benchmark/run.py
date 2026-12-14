@@ -305,6 +305,13 @@ def run_e2e(api: Api, questions: List[Dict[str, Any]], provider: Optional[str], 
             out.append(res)
             status = "error" if "error" in res else ("cache hit" if res["cached"] else f"{res['latency_ms']:.0f} ms")
             log(f"  {name} {i}/{len(items)} {it['id']}: {status}")
+            if i == 3 and all("error" in r for r in out):
+                raise SystemExit(
+                    "The first 3 questions all failed, so the LLM call itself is failing. Last error:\n  "
+                    + out[-1]["error"]
+                    + "\nIf the model was not found, list the models your key can use with\n"
+                    "  docker compose exec web python -m benchmark.list_models\n"
+                    "then set GEMINI_MODEL (or OPENAI_MODEL) in .env and run: docker compose up -d")
         return out
 
     log("End-to-end pass 1: every question once (empty cache)")

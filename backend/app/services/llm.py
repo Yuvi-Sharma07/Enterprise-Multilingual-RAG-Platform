@@ -32,9 +32,21 @@ class LLMService:
             # Fallback estimation: roughly 4 characters per token
             return max(1, len(text) // 4)
 
+    @staticmethod
+    def _provider_error(provider: str, model: str, exc: Exception) -> LLMException:
+        """Turns a provider SDK error into a readable LLMException."""
+        if isinstance(exc, LLMException):
+            return exc
+        detail = str(exc).strip().splitlines()[0][:300] if str(exc).strip() else exc.__class__.__name__
+        hint = ""
+        if "not found" in detail.lower() or exc.__class__.__name__ == "NotFound":
+            hint = (f" The model may be retired or unavailable for this API key: set "
+                    f"{provider.upper()}_MODEL in .env to a current model.")
+        return LLMException(f"{provider} model '{model}' failed: {exc.__class__.__name__}: {detail}.{hint}")
+
     def generate(
-        self, 
-        prompt: str, 
+        self,
+        prompt: str,
         system_prompt: Optional[str] = None,
         provider: Optional[str] = None,
         model: Optional[str] = None
@@ -42,6 +54,18 @@ class LLMService:
         """Runs synchronous completion return."""
         provider = provider or settings.DEFAULT_LLM_PROVIDER
         model = model or settings.model_for(provider)
+        try:
+            return self._generate(prompt, system_prompt, provider, model)
+        except Exception as e:
+            raise self._provider_error(provider, model, e) from e
+
+    def _generate(
+        self,
+        prompt: str,
+        system_prompt: Optional[str],
+        provider: str,
+        model: str
+    ) -> Dict[str, Any]:
         
         start_time = time.time()
         logger.info(f"Generating completions via {provider} / {model}...")
@@ -105,6 +129,18 @@ class LLMService:
         """Streams generated completions chunk-by-chunk."""
         provider = provider or settings.DEFAULT_LLM_PROVIDER
         model = model or settings.model_for(provider)
+        try:
+            yield from self._generate_stream(prompt, system_prompt, provider, model)
+        except Exception as e:
+            raise self._provider_error(provider, model, e) from e
+
+    def _generate_stream(
+        self,
+        prompt: str,
+        system_prompt: Optional[str],
+        provider: str,
+        model: str
+    ) -> Generator[str, None, None]:
         
         logger.info(f"Initiating stream via {provider} / {model}...")
 
