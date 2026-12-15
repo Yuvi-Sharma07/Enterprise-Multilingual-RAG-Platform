@@ -22,6 +22,8 @@
 
 A retrieval-augmented generation (RAG) platform for internal documents. Users upload PDFs, Word files, text files and scanned documents. Background workers extract the text (with OCR for scans), split it into chunks, embed it and index it. Questions are answered from those documents only, with links to the exact excerpts used, in the language the question was asked in.
 
+On a [50-question benchmark](#results) in English, Hindi and Punjabi, every answer contained the expected fact and was in the language of the question. Cached answers came back in 122 ms instead of 4.1 s.
+
 The [live demo](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/) runs the real React frontend against an in-browser mock API with sample data, so it needs no backend. Press **Sign in** (the form is pre-filled) and try one of the suggested questions. The full stack runs locally with Docker Compose.
 
 | Documents and versioning | Telemetry dashboard |
@@ -209,6 +211,27 @@ docker compose exec web python -m benchmark.run --mode all --delay 10   # full b
 ```
 
 Reports are saved to `backend/benchmark/results/` as Markdown and JSON.
+
+### Results
+
+One full run on 15 December 2026: Docker Desktop on a Windows laptop, CPU only, `gemini-3.5-flash-lite` on the Gemini free tier. Full report: [`backend/benchmark/RESULTS.md`](backend/benchmark/RESULTS.md).
+
+| Metric | Result |
+| --- | --- |
+| Answers containing the expected fact | **100%** (50 of 50) |
+| Answers in the question's language | **100%** in English, Hindi and Punjabi |
+| Retrieval hit@3: dense / hybrid / hybrid + reranker | 100% / 96% / 98% |
+| End-to-end latency without cache, p50 / p95 | 4.1 s / 11.3 s |
+| Cached answer latency, p50 / p95 | **122 ms** / 198 ms (33.7x faster at p50) |
+| Wrong cache hits on look-alike questions | **0 of 6** (2 of 6 at the earlier 0.85 threshold) |
+| Prompt context with the top 5 / top 3 reranked chunks | 28.6% / 56.8% fewer tokens than all 7 candidates |
+| Search latency p50: dense / hybrid; reranking 7 chunks | 66 ms / 67 ms; 953 ms |
+
+What the numbers show:
+
+- **Retrieval is near its ceiling on this corpus.** With 73 clean chunks, dense search alone puts the right chunk in the top 3 for every question. Hybrid search and reranking do not raise the hit rate here (dense hit@1 is 94% against 92%). Keyword matching should matter more on larger corpora with exact terms such as policy codes and part numbers, but this benchmark does not show that. What reranking does deliver here is a smaller prompt: keeping only the top 3 chunks still has the right one 98% of the time.
+- **The benchmark found two cache bugs, both fixed.** In the first full run, Hindi and Punjabi questions were answered with cached English or Hindi answers to the same question, which caused every wrong-language answer (Hindi 80%, Punjabi 60%). Two look-alike questions also got another question's cached answer. See [Design decisions](#design-decisions).
+- **The cache only serves near-identical questions.** Exact repeats hit 100%; same-meaning paraphrases hit 0 of 9 at the strict threshold.
 
 ## Design decisions
 
