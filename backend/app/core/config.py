@@ -72,7 +72,11 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = 15  # 15 MB
 
     # Semantic Cache Settings
-    SEMANTIC_CACHE_THRESHOLD: float = 0.85
+    # Measured with benchmark/run.py: same-meaning paraphrases score 0.75-0.90,
+    # but a look-alike question with a different answer scores up to 0.965. No
+    # threshold separates them, so the cache only serves near-identical
+    # questions; 0.98 leaves a margin above 0.965.
+    SEMANTIC_CACHE_THRESHOLD: float = 0.98
     SEMANTIC_CACHE_TTL: int = 3600 * 24  # 1 day
 
     class Config:
