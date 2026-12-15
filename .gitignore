@@ -67,3 +67,6 @@ uploads/
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Local benchmark reports (a reference run is in backend/benchmark/RESULTS.md)
+backend/benchmark/results/
