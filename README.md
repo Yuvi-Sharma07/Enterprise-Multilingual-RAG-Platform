@@ -39,7 +39,7 @@ The [live demo](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Plat
 - **Query expansion.** The LLM writes alternative phrasings to improve recall on the non-streaming endpoint.
 - **Cited, streamed answers.** Tokens stream over Server-Sent Events, and every answer links to the page excerpts it used.
 - **Several LLM providers.** Google Gemini, OpenAI or IBM watsonx Granite, chosen per question, each with its own configurable model.
-- **Per-user semantic cache.** Similar repeat questions are answered from a vector cache without calling the LLM. Entries are scoped to each user and script, and expire after 24 hours.
+- **Per-user semantic cache.** Repeated questions are answered from a vector cache without calling the LLM. Entries are scoped to each user and script, and expire after 24 hours.
 
 **Documents**
 - PDF, DOCX and TXT up to 15 MB. Scanned PDF pages fall back to Tesseract OCR.
@@ -221,6 +221,8 @@ Reports are saved to `backend/benchmark/results/` as Markdown and JSON.
 **Server-Sent Events.** Answers stream one way, from server to client. SSE runs over plain HTTP, works through proxies and load balancers, and avoids WebSocket connection state.
 
 **Per-user, per-script semantic cache.** The cache key includes the user, so one user can never be served an answer built from another user's documents. Lookups are also limited to questions in the same script (Latin, Devanagari or Gurmukhi): bge-m3 embeds a question and its translation almost identically, so without this a Punjabi question could be answered with a cached English or Hindi answer.
+
+**Strict cache threshold (0.98).** The benchmark replays cache lookups at several thresholds. Same-meaning paraphrases score 0.75–0.90 against the original question, while a look-alike question with a different answer scores up to 0.965. No threshold catches the paraphrases without also serving the wrong answer, so the cache only answers near-identical questions. A missed cache hit costs one LLM call; a wrong hit gives the user a wrong answer.
 
 **Swappable vector store.** Vector operations go through a `BaseVectorStore` interface, so ChromaDB can be replaced by Qdrant, Pinecone or Milvus with a new subclass.
 
