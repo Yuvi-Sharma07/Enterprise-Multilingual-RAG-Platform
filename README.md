@@ -11,6 +11,7 @@
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
 [**Live demo**](https://yuvi-sharma07.github.io/Enterprise-Multilingual-RAG-Platform/) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Benchmark](#benchmark)
 
@@ -345,3 +346,7 @@ The Compose file is set up for development: the frontend runs the Vite dev serve
 ## Author
 
 **Yuvraj Sharma** · [GitHub](https://github.com/Yuvi-Sharma07)
+
+## License
+
+Released under the [MIT License](LICENSE).
